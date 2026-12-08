@@ -40,7 +40,7 @@ fi
 # 1. Build, stripped at link time (xres appends the resources after the ELF data)
 make clean >/dev/null
 make HAIKU_CROSS=1 LDFLAGS="${LDFLAGS:-} -s"
-sh tools/fetch-yt-dlp.sh obj/yt-dlp
+sh tools/fetch-yt-dlp.sh .yt-dlp/yt-dlp
 QJS=$HAIKU_ARM64/deps/bin/qjs
 [ -x "$QJS" ] || { echo "build-hpkg-arm64: no $QJS (run tools/haiku-arm64/build-deps.sh)" >&2; exit 1; }
 BINS="$APP_NAME"
@@ -62,7 +62,7 @@ mkdir -p "$PKG/apps/$APP_NAME"
 cp "$APP_NAME" "$PKG/$APP_PATH"
 addattr -t mime BEOS:TYPE application/x-vnd.Be-elfexecutable "$PKG/$APP_PATH"
 addattr -t mime BEOS:APP_SIG "$APP_SIG" "$PKG/$APP_PATH"
-cp obj/yt-dlp "$PKG/apps/$APP_NAME/yt-dlp"
+cp .yt-dlp/yt-dlp "$PKG/apps/$APP_NAME/yt-dlp"
 aarch64-unknown-haiku-strip -o "$PKG/apps/$APP_NAME/qjs" "$QJS"
 addattr -t mime BEOS:TYPE application/x-vnd.Be-elfexecutable "$PKG/apps/$APP_NAME/qjs"
 ln -s "../$APP_PATH" "$PKG/bin/$APP_CMD"

@@ -43,9 +43,9 @@ install -m 0755 "$APP_NAME" "$PKG/system/apps/$APP_NAME"
 ln -s "/system/apps/$APP_NAME" "$PKG/system/data/deskbar/menu/Applications/$APP_NAME"
 ln -s "/system/apps/$APP_NAME" "$PKG/usr/bin/$APP_CMD"
 # PowerTube: the yt-dlp release it brings (the app looks in /usr/share/powertube)
-sh tools/fetch-yt-dlp.sh obj/yt-dlp
+sh tools/fetch-yt-dlp.sh .yt-dlp/yt-dlp
 mkdir -p "$PKG/usr/share/$APP_CMD"
-install -m 0755 obj/yt-dlp "$PKG/usr/share/$APP_CMD/yt-dlp"
+install -m 0755 .yt-dlp/yt-dlp "$PKG/usr/share/$APP_CMD/yt-dlp"
 
 # 3. Attributes. dpkg drops xattrs, so they ship on an EMPTY placeholder in a
 #    tarball, and postinst copies the attributes (not the file!) onto the

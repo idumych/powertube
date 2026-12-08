@@ -25,7 +25,7 @@ done
 make clean >/dev/null
 make LDFLAGS="${LDFLAGS:-} -s"
 [ -z "${TEST_CMD:-}" ] || sh -c "$TEST_CMD"
-sh tools/fetch-yt-dlp.sh obj/yt-dlp
+sh tools/fetch-yt-dlp.sh .yt-dlp/yt-dlp
 . packaging/yt-dlp.version
 
 # 2. Package tree, relative to the install location (/boot/system)
@@ -35,7 +35,7 @@ mkdir -p "$PKG/apps/$APP_NAME" "$PKG/bin" "$PKG/data/deskbar/menu/Applications" 
 	"$PKG/documentation/packages/$APP_CMD"
 cp "$APP_NAME" "$PKG/$APP_PATH"
 mimeset -f "$PKG/$APP_PATH"
-cp obj/yt-dlp "$PKG/apps/$APP_NAME/yt-dlp"
+cp .yt-dlp/yt-dlp "$PKG/apps/$APP_NAME/yt-dlp"
 ln -s "../$APP_PATH" "$PKG/bin/$APP_CMD"
 ln -s "../../../../$APP_PATH" \
 	"$PKG/data/deskbar/menu/Applications/${DESKBAR_NAME:-$APP_NAME}"

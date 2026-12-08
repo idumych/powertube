@@ -7,3 +7,4 @@ dist/
 .cosmoe/
 .haiku-headers
 .vos-sdk/
+.yt-dlp/
