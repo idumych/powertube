@@ -1,8 +1,8 @@
-# Test plan: Power Tube
+# Test plan: PowerTube
 
 ## Fixtures
 
-Power Tube needs the network: yt-dlp talks to YouTube itself. The tests use a
+PowerTube needs the network: yt-dlp talks to YouTube itself. The tests use a
 short public test video:
 
 - "Me at the zoo", 19 seconds: https://youtu.be/jNQXAC9IVRw

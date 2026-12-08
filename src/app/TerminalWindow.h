@@ -1,4 +1,4 @@
-// Copyright 2026, the Power Tube contributors.
+// Copyright 2026, the PowerTube contributors.
 // SPDX-License-Identifier: MIT
 //
 // Terminal: runs yt-dlp with any options and shows what it prints. LogWindow: a

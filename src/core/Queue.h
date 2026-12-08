@@ -1,4 +1,4 @@
-// Copyright 2026, the Power Tube contributors.
+// Copyright 2026, the PowerTube contributors.
 // SPDX-License-Identifier: MIT
 //
 // The downloads: waiting, running, finished, failed. Their progress comes from
@@ -36,6 +36,7 @@ struct Download {
 	time_t startAt = 0;            // kStateScheduled: when to start
 	time_t finished = 0;
 	std::vector<std::string> files;   // what it produced
+	std::vector<std::string> targets; // files yt-dlp started writing, for cleaning up
 	std::string error;             // the last ERROR: line
 	std::string log;               // yt-dlp's output, capped
 
@@ -55,18 +56,22 @@ struct Download {
 
 // What one output line of a download says
 struct OutputLine {
-	enum Kind { kOther, kProgress, kDone, kError, kPhase } kind = kOther;
+	enum Kind { kOther, kProgress, kDone, kError, kPhase, kTarget } kind = kOther;
 	double percent = -1;
 	double speed = 0;
 	double eta = -1;
 	long long downloaded = 0;
 	long long total = 0;
-	std::string text;              // kDone: the path; kError: the message; kPhase: name
+	std::string text;              // kDone, kTarget: a path; kError: the message;
+	                               // kPhase: its name
 };
 
 OutputLine ParseOutputLine(const std::string& line);
 // Apply a line to the download (progress, files, error, log)
 void ApplyOutputLine(Download& download, const std::string& line);
+// What an unfinished download leaves behind: its .part and .ytdl files, and
+// pieces it had finished but not yet merged (not the finished files themselves)
+std::vector<std::string> LeftoverFiles(const Download& download);
 
 class DownloadList {
 public:

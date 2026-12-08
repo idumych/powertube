@@ -1,4 +1,4 @@
-// Copyright 2026, the Power Tube contributors.
+// Copyright 2026, the PowerTube contributors.
 // SPDX-License-Identifier: MIT
 #include "DownloadWindow.h"
 
@@ -244,6 +244,9 @@ DownloadWindow::DownloadWindow(BMessenger target, const std::vector<MediaInfo>& 
 		.End();
 
 	SetDefaultButton(fDownloadButton);
+	// the command box is as wide as the video options, so switching keeps the width
+	fCommandGroup->SetExplicitMinSize(BSize(fMediaGroup->PreferredSize().width,
+		B_SIZE_UNSET));
 	_SetType(type);
 	CenterOnScreen();
 

@@ -1,4 +1,4 @@
-// Copyright 2026, the Power Tube contributors.
+// Copyright 2026, the PowerTube contributors.
 // SPDX-License-Identifier: MIT
 #include "Queue.h"
 
@@ -45,6 +45,10 @@ Download::ToJson() const
 	for (const std::string& f : files)
 		fileList.Push(f);
 	j.Set("files", fileList);
+	Json targetList = Json::Array();
+	for (const std::string& t : targets)
+		targetList.Push(t);
+	j.Set("targets", targetList);
 	j.Set("error", error);
 	j.Set("log", log);
 	return j;
@@ -71,6 +75,9 @@ Download::FromJson(const Json& j)
 	for (const Json& f : j["files"].Items())
 		if (f.IsString())
 			d.files.push_back(f.AsString());
+	for (const Json& t : j["targets"].Items())
+		if (t.IsString())
+			d.targets.push_back(t.AsString());
 	d.error = j.Str("error");
 	d.log = j.Str("log");
 	return d;
@@ -112,6 +119,13 @@ ParseOutputLine(const std::string& rawLine)
 	if (StartsWith(line, kDonePrefix)) {
 		out.kind = OutputLine::kDone;
 		out.text = line.substr(strlen(kDonePrefix));
+		return out;
+	}
+	// "[download] Destination: /path/name.f399.mp4"
+	static const char* const kDestination = "[download] Destination: ";
+	if (StartsWith(line, kDestination)) {
+		out.kind = OutputLine::kTarget;
+		out.text = line.substr(strlen(kDestination));
 		return out;
 	}
 	if (StartsWith(line, "ERROR: ")) {
@@ -158,6 +172,11 @@ ApplyOutputLine(Download& d, const std::string& line)
 			break;
 		case OutputLine::kError:
 			d.error = out.text;
+			break;
+		case OutputLine::kTarget:
+			if (std::find(d.targets.begin(), d.targets.end(), out.text) == d.targets.end())
+				d.targets.push_back(out.text);
+			d.phase = "Downloading";
 			break;
 		case OutputLine::kPhase:
 			d.phase = out.text;
@@ -290,6 +309,21 @@ DownloadList::Load(const std::string& text)
 		fItems.push_back(d);
 	}
 	return true;
+}
+
+
+std::vector<std::string>
+LeftoverFiles(const Download& d)
+{
+	std::vector<std::string> leftovers;
+	for (const std::string& target : d.targets) {
+		leftovers.push_back(target + ".part");
+		leftovers.push_back(target + ".ytdl");
+		// a finished piece (.f399.mp4) waiting to be merged; never a finished file
+		if (std::find(d.files.begin(), d.files.end(), target) == d.files.end())
+			leftovers.push_back(target);
+	}
+	return leftovers;
 }
 
 

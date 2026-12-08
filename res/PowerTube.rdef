@@ -1,4 +1,4 @@
-// Power Tube's resources: signature, version, file types, icon.
+// PowerTube's resources: signature, version, file types, icon.
 #include "icon.rdef"
 
 resource app_signature "application/x-vnd.PowerTube";
@@ -9,10 +9,10 @@ resource app_version {
 	major  = 0,
 	middle = 1,
 	minor  = 0,
-	variety = B_APPV_DEVELOPMENT,
+	variety = B_APPV_FINAL,
 	internal = 0,
-	short_info = "Power Tube",
-	long_info = "Power Tube 0.1.0 ©2026 the Power Tube contributors"
+	short_info = "PowerTube",
+	long_info = "PowerTube 0.1.0 ©2026 the PowerTube contributors"
 };
 
 // Tracker's internet shortcuts (bookmark files with a META:url attribute)

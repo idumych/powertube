@@ -1,6 +1,6 @@
-# Power Tube
+# PowerTube
 
-Power Tube downloads videos and music from YouTube and the many other sites
+PowerTube downloads videos and music from YouTube and the many other sites
 [yt-dlp](https://github.com/yt-dlp/yt-dlp) knows. It is a native Haiku app for
 Renku OS and Haiku. It is modelled on [YTDLnis](https://github.com/deniscerri/ytdlnis),
 the yt-dlp downloader for Android, but written from scratch against the Haiku API.
@@ -30,7 +30,7 @@ It shares no code with YTDLnis.
 - **History:** open, show in Tracker, download again, move to the Trash. You can
   filter by words or by type, or keep no history at all.
 - **Links copied anywhere** go into the link field. `PowerTube LINK` and Tracker's
-  internet shortcut files open in Power Tube as well.
+  internet shortcut files open in PowerTube as well.
 - **Command templates** and a **Terminal** that runs yt-dlp with any options.
 - **Settings:**
   - folders for videos, music and commands;
@@ -60,25 +60,29 @@ against real yt-dlp output in `tests/fixtures`. `src/app` holds the Haiku window
 
 | Part | State |
 |---|---|
-| Look up links, searches, playlists | works (Haiku R1/beta6, QEMU) |
+| Look up links, searches, playlists and channels (711 videos) | works (Haiku R1/beta6, QEMU) |
 | Video, audio, formats, rename, tags, cover | works |
-| Queue: progress, cancel, retry, schedule, start now | works |
-| History, Tracker, Trash, log, terminal, settings | works |
-| Command downloads, templates window | built, lightly tested |
+| Command downloads, command templates window | works |
+| Queue: progress, cancel, retry (resumes), schedule, start now | works |
+| History, Tracker, Trash, log, terminal, settings, About | works |
 | Renku OS x86_64 | not run yet (same package) |
 | Renku arm64, Linux (Cosmoe), V\OS | not built yet |
 
-## Known issues
+## Notes
 
-- **YouTube's challenge solver:** HaikuPorts' `yt_dlp_ejs` is 0.8.0, and
-  yt-dlp 2026.12.06 wants 0.9.0. yt-dlp then warns "n challenge solving failed",
-  and some YouTube formats may be missing. The downloads tested still got 1080p.
-  Settings → yt-dlp has an opt-in switch, off by default, that lets yt-dlp fetch a
-  current solver from GitHub. The real fix is a newer `yt_dlp_ejs` package.
-- **Partial files:** removing a cancelled download leaves its `.part` file in the
-  folder.
-- **About window:** About is a plain alert, because `BAboutWindow` isn't in
-  R1/beta6's public headers.
+- **YouTube's challenge solver:** HaikuPorts' `yt_dlp_ejs` (0.8.0) is older than
+  the one yt-dlp 2026.12.06 wants (0.9.0). Without the current solver, yt-dlp warns
+  "n challenge solving failed", and some YouTube formats may be missing.
+  - PowerTube therefore passes `--remote-components ejs:github` by default. yt-dlp
+    then fetches the current solver from yt-dlp's GitHub releases once, keeps it in
+    `~/.cache/yt-dlp`, and runs it in QuickJS.
+  - Settings → yt-dlp can switch this off, and then the packaged solver is used.
+  - yt-dlp still prints two harmless warnings saying it skipped the old 0.8.0
+    scripts.
+- **Removing downloads:** removing a download that didn't finish (cancelled or
+  failed) also deletes its partial files. Retry keeps them and carries on.
+- **Formats:** in the format list, a format delivered in pieces (HLS or DASH) is
+  marked "(stream)". It is left out when a plain file of the same kind exists.
 
 ## Licence
 

@@ -1,4 +1,4 @@
-// Copyright 2026, the Power Tube contributors.
+// Copyright 2026, the PowerTube contributors.
 // SPDX-License-Identifier: MIT
 #include "SettingsWindow.h"
 
@@ -142,9 +142,10 @@ SettingsWindow::SettingsWindow(BMessenger target, const AppSettings& settings)
 		runtimes, 5);
 	fRemoteSolver = Check("remoteSolver",
 		B_TRANSLATE("Let yt-dlp download YouTube's challenge solver from GitHub"));
-	fRemoteSolver->SetToolTip(B_TRANSLATE("When the installed yt_dlp_ejs package is older "
-		"than yt-dlp needs, YouTube gives fewer formats. This fetches a current solver "
-		"script from GitHub and runs it in the JavaScript engine above."));
+	fRemoteSolver->SetToolTip(B_TRANSLATE("HaikuPorts' yt_dlp_ejs package is older than "
+		"yt-dlp needs, so YouTube can give fewer formats. With this on, yt-dlp fetches the "
+		"current solver from its GitHub releases once, keeps it in ~/.cache/yt-dlp and runs "
+		"it in the JavaScript engine above."));
 	fCookies = Text("cookies", B_TRANSLATE("Cookies file:"));
 	fCookies->SetToolTip(B_TRANSLATE("A cookies.txt in Netscape format, for sites "
 		"that need you to be signed in"));

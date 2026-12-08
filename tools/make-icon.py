@@ -5,7 +5,7 @@ Haiku has no host-side HVIF tool, so this encodes the flat icon format
 directly (Haiku's src/libs/icon/flat_icon/FlatIconFormat.h): solid and
 vertical-gradient styles, closed polygon paths, one path per shape. Copy it
 into the app's tools/ and replace build() with the app's design (64x64
-grid). The build() below is Power Tube's icon.
+grid). The build() below is PowerTube's icon.
 
 Check the result on Haiku: Tracker must show it (a generic icon means it
 didn't parse); see references/porting.md section 5.
@@ -112,7 +112,7 @@ def rect(left, top, right, bottom):
 
 
 def build():
-    """Power Tube: a screen with a play mark and a download arrow."""
+    """PowerTube: a screen with a play mark and a download arrow."""
     styles = [
         solid(30, 34, 52),                                  # 0 outline
         vertical_gradient((112, 162, 236, 255),

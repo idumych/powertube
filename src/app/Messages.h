@@ -1,11 +1,11 @@
-// Copyright 2026, the Power Tube contributors.
+// Copyright 2026, the PowerTube contributors.
 // SPDX-License-Identifier: MIT
 #pragma once
 
 #include <SupportDefs.h>
 
 #define APP_SIGNATURE "application/x-vnd.PowerTube"
-#define APP_TITLE "Power Tube"
+#define APP_TITLE "PowerTube"
 
 enum {
 	// main window

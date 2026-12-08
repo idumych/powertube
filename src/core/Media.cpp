@@ -1,4 +1,4 @@
-// Copyright 2026, the Power Tube contributors.
+// Copyright 2026, the PowerTube contributors.
 // SPDX-License-Identifier: MIT
 #include "Media.h"
 
@@ -107,6 +107,9 @@ ParseMediaJson(const Json& json, std::vector<MediaInfo>& entries, std::string& l
 				continue;
 			}
 			MediaInfo info = ParseEntry(entry);
+			// a channel's entries don't repeat who uploaded them
+			if (info.uploader.empty())
+				info.uploader = json.Str("uploader", json.Str("channel"));
 			if (!info.url.empty())
 				entries.push_back(info);
 		}
@@ -119,12 +122,28 @@ ParseMediaJson(const Json& json, std::vector<MediaInfo>& entries, std::string& l
 }
 
 
+// A stream (HLS/DASH pieces) that a plain file of the same kind already offers
+static bool
+Duplicate(const MediaFormat& f, const std::vector<MediaFormat>& formats)
+{
+	if (!f.stream)
+		return false;
+	for (const MediaFormat& other : formats) {
+		if (!other.stream && other.height == f.height
+			&& CodecName(other.vcodec) == CodecName(f.vcodec)
+			&& CodecName(other.acodec) == CodecName(f.acodec) && other.ext == f.ext)
+			return true;
+	}
+	return false;
+}
+
+
 std::vector<MediaFormat>
 VideoFormats(const std::vector<MediaFormat>& formats)
 {
 	std::vector<MediaFormat> result;
 	for (const MediaFormat& f : formats)
-		if (f.HasVideo())
+		if (f.HasVideo() && !Duplicate(f, formats))
 			result.push_back(f);
 	std::stable_sort(result.begin(), result.end(),
 		[](const MediaFormat& a, const MediaFormat& b) {
@@ -143,7 +162,7 @@ AudioFormats(const std::vector<MediaFormat>& formats)
 {
 	std::vector<MediaFormat> result;
 	for (const MediaFormat& f : formats)
-		if (f.HasAudio() && !f.HasVideo())
+		if (f.HasAudio() && !f.HasVideo() && !Duplicate(f, formats))
 			result.push_back(f);
 	std::stable_sort(result.begin(), result.end(),
 		[](const MediaFormat& a, const MediaFormat& b) { return a.bitrate > b.bitrate; });

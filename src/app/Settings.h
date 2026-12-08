@@ -1,4 +1,4 @@
-// Copyright 2026, the Power Tube contributors.
+// Copyright 2026, the PowerTube contributors.
 // SPDX-License-Identifier: MIT
 //
 // The app's settings: a flattened BMessage in
@@ -27,7 +27,8 @@ struct AppSettings {
 	int32 searchCount = 25;
 	// yt-dlp
 	ToolSettings tool;
-	bool remoteSolver = false;      // --remote-components ejs:github
+	bool remoteSolver = true;       // --remote-components ejs:github: HaikuPorts'
+	                                // yt_dlp_ejs lags behind yt-dlp
 	// windows
 	BRect frame;                    // invalid = first run, centre it
 	int32 tab = 0;

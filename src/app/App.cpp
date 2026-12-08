@@ -1,11 +1,15 @@
-// Copyright 2026, the Power Tube contributors.
+// Copyright 2026, the PowerTube contributors.
 // SPDX-License-Identifier: MIT
 #include "App.h"
 
 #include "MainWindow.h"
 #include "Messages.h"
 
+#ifdef __HAIKU__
+#include <AboutWindow.h>
+#else
 #include <Alert.h>
+#endif
 #include <Catalog.h>
 #include <File.h>
 #include <Path.h>
@@ -83,15 +87,23 @@ App::RefsReceived(BMessage* message)
 void
 App::AboutRequested()
 {
-	// shortcut: a BAlert, as BAboutWindow isn't in R1/beta6's public headers
-	BAlert* alert = new BAlert(B_TRANSLATE("About"),
-		B_TRANSLATE("Power Tube 0.1.0\n\n"
-			"Downloads videos and music from YouTube and the many other sites "
-			"yt-dlp knows.\n\n"
-			"©2026 the Power Tube contributors\nMIT licence"),
-		B_TRANSLATE("OK"));
+	const char* description = B_TRANSLATE("Downloads videos and music from YouTube and "
+		"the many other sites yt-dlp knows.");
+#ifdef __HAIKU__
+	// R1/beta6 has BAboutWindow in its private headers (the Makefile adds them)
+	BAboutWindow* about = new BAboutWindow(APP_TITLE, APP_SIGNATURE);
+	about->AddDescription(description);
+	// not AddCopyright(): it adds "All Rights Reserved", wrong for an MIT app
+	about->AddExtraInfo(B_TRANSLATE("© 2026 the PowerTube contributors\nMIT licence\n\n"
+		"Downloads are done by yt-dlp, with QuickJS and ffmpeg."));
+	about->Show();
+#else
+	BString text;
+	text << "PowerTube\n\n" << description << "\n\n©2026 the PowerTube contributors";
+	BAlert* alert = new BAlert(B_TRANSLATE("About"), text, B_TRANSLATE("OK"));
 	alert->SetShortcut(0, B_ESCAPE);
 	alert->Go(NULL);
+#endif
 }
 
 

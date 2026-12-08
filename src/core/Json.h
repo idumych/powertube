@@ -1,8 +1,8 @@
-// Copyright 2026, the Power Tube contributors.
+// Copyright 2026, the PowerTube contributors.
 // SPDX-License-Identifier: MIT
 //
 // A small JSON value, parser and writer: enough for yt-dlp's --dump-json output,
-// its progress lines and Power Tube's own queue file. No Haiku headers.
+// its progress lines and PowerTube's own queue file. No Haiku headers.
 #pragma once
 
 #include <map>

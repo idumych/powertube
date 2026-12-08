@@ -1,4 +1,4 @@
-// Copyright 2026, the Power Tube contributors.
+// Copyright 2026, the PowerTube contributors.
 // SPDX-License-Identifier: MIT
 //
 // Host-side tests of src/core: no Haiku API. Fixtures are real yt-dlp output
@@ -139,6 +139,17 @@ TestSearch()
 		CHECK(e.formats.empty());   // flat
 	}
 	CHECK(!ParseMediaJson(Json(5), entries, listTitle));
+
+	// a channel's entries take its uploader
+	Json channel;
+	CHECK(Json::Parse("{\"_type\": \"playlist\", \"title\": \"jawed - Videos\", "
+		"\"channel\": \"jawed\", \"entries\": [{\"id\": \"jNQXAC9IVRw\", "
+		"\"ie_key\": \"Youtube\", \"url\": \"https://www.youtube.com/watch?v=jNQXAC9IVRw\", "
+		"\"title\": \"Me at the zoo\"}]}", channel));
+	entries.clear();
+	CHECK(ParseMediaJson(channel, entries, listTitle));
+	CHECK_EQ(entries.size(), (size_t)1);
+	CHECK_EQ(entries[0].uploader, std::string("jawed"));
 }
 
 
@@ -303,6 +314,22 @@ TestOutputLines()
 	CHECK(d.log.find("[ExtractAudio]") != std::string::npos);
 	CHECK(d.log.find("PT {") == std::string::npos);   // progress isn't logged
 	CHECK_EQ(d.phase, std::string("Converting"));
+
+	CHECK_EQ(d.targets.size(), (size_t)1);
+	CHECK_EQ(d.targets[0], std::string("/boot/home/dl3/Me at the zoo.m4a"));
+
+	Download partial;
+	ApplyOutputLine(partial, "[download] Destination: /v/a.f399.mp4");
+	ApplyOutputLine(partial, "[download] Destination: /v/a.f251.webm");
+	auto leftovers = LeftoverFiles(partial);
+	CHECK(std::find(leftovers.begin(), leftovers.end(), "/v/a.f399.mp4.part") != leftovers.end());
+	CHECK(std::find(leftovers.begin(), leftovers.end(), "/v/a.f251.webm.ytdl") != leftovers.end());
+	CHECK(std::find(leftovers.begin(), leftovers.end(), "/v/a.f399.mp4") != leftovers.end());
+	ApplyOutputLine(partial, "PTDONE /v/a.f399.mp4");
+	leftovers = LeftoverFiles(partial);
+	CHECK(std::find(leftovers.begin(), leftovers.end(), "/v/a.f399.mp4") == leftovers.end());
+	Download back = Download::FromJson(partial.ToJson());
+	CHECK_EQ(back.targets.size(), (size_t)2);
 
 	OutputLine error = ParseOutputLine("ERROR: [youtube] xyz: Video unavailable\r");
 	CHECK(error.kind == OutputLine::kError);

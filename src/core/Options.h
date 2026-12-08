@@ -1,4 +1,4 @@
-// Copyright 2026, the Power Tube contributors.
+// Copyright 2026, the PowerTube contributors.
 // SPDX-License-Identifier: MIT
 //
 // How to download something, and the yt-dlp command lines that do it. No Haiku headers.
@@ -48,7 +48,7 @@ struct ToolSettings {
 	std::string extraArgs;               // added to every download
 };
 
-// Marker lines Power Tube asks yt-dlp to print, read back by ParseOutputLine()
+// Marker lines PowerTube asks yt-dlp to print, read back by ParseOutputLine()
 extern const char* const kProgressPrefix;   // "PT "
 extern const char* const kDonePrefix;       // "PTDONE "
 

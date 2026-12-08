@@ -1,4 +1,4 @@
-// Copyright 2026, the Power Tube contributors.
+// Copyright 2026, the PowerTube contributors.
 // SPDX-License-Identifier: MIT
 #include "TemplatesWindow.h"
 
@@ -54,7 +54,7 @@ private:
 
 TemplatesWindow::TemplatesWindow(BMessenger target, const std::vector<CommandTemplate>& templates)
 	:
-	BWindow(BRect(0, 0, 560, 340), B_TRANSLATE("Command templates"), B_TITLED_WINDOW,
+	BWindow(BRect(0, 0, 640, 360), B_TRANSLATE("Command templates"), B_TITLED_WINDOW,
 		B_ASYNCHRONOUS_CONTROLS | B_AUTO_UPDATE_SIZE_LIMITS | B_CLOSE_ON_ESCAPE),
 	fTarget(target),
 	fTemplates(templates),
@@ -69,10 +69,17 @@ TemplatesWindow::TemplatesWindow(BMessenger target, const std::vector<CommandTem
 	fArgs->SetWordWrap(true);
 	fDelete = new BButton("delete", B_TRANSLATE("Delete"), new BMessage(kMsgDelete));
 
+	// names on the left, the options (the long part) get the room
+	float em = be_plain_font->StringWidth("m");
+	BScrollView* listScroll = new BScrollView("listScroll", fList, 0, false, true);
+	listScroll->SetExplicitPreferredSize(BSize(em * 16, B_SIZE_UNSET));
+	listScroll->SetExplicitMaxSize(BSize(em * 22, B_SIZE_UNLIMITED));
+	BScrollView* argsScroll = new BScrollView("argsScroll", fArgs, 0, false, true);
+	argsScroll->SetExplicitMinSize(BSize(em * 24, be_fixed_font->Size() * 8));
 	BLayoutBuilder::Group<>(this, B_HORIZONTAL)
 		.SetInsets(B_USE_WINDOW_SPACING)
 		.AddGroup(B_VERTICAL, B_USE_SMALL_SPACING, 1)
-			.Add(new BScrollView("listScroll", fList, 0, false, true))
+			.Add(listScroll)
 			.AddGroup(B_HORIZONTAL)
 				.Add(new BButton("new", B_TRANSLATE("New"), new BMessage(kMsgNew)))
 				.Add(fDelete)
@@ -82,7 +89,7 @@ TemplatesWindow::TemplatesWindow(BMessenger target, const std::vector<CommandTem
 		.AddGroup(B_VERTICAL, B_USE_SMALL_SPACING, 2)
 			.Add(fName)
 			.Add(new BStringView("argsLabel", B_TRANSLATE("yt-dlp options:")))
-			.Add(new BScrollView("argsScroll", fArgs, 0, false, true))
+			.Add(argsScroll)
 		.End();
 
 	_FillList();

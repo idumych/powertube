@@ -1,4 +1,4 @@
-// Copyright 2026, the Power Tube contributors.
+// Copyright 2026, the PowerTube contributors.
 // SPDX-License-Identifier: MIT
 #include "MainWindow.h"
 
@@ -275,7 +275,7 @@ MainWindow::_BuildMenu()
 	file->AddItem(new BMenuItem(B_TRANSLATE("Command templates"),
 		new BMessage(kMsgShowTemplates)));
 	file->AddSeparatorItem();
-	BMenuItem* about = new BMenuItem(B_TRANSLATE("About Power Tube" B_UTF8_ELLIPSIS),
+	BMenuItem* about = new BMenuItem(B_TRANSLATE("About PowerTube" B_UTF8_ELLIPSIS),
 		new BMessage(B_ABOUT_REQUESTED));
 	about->SetTarget(be_app);
 	file->AddItem(about);
@@ -321,7 +321,7 @@ MainWindow::_BuildMenu()
 	bar->AddItem(downloads);
 
 	BMenu* help = new BMenu(B_TRANSLATE("Help"));
-	help->AddItem(new BMenuItem(B_TRANSLATE("Power Tube website"), new BMessage(kMsgWebsite)));
+	help->AddItem(new BMenuItem(B_TRANSLATE("PowerTube website"), new BMessage(kMsgWebsite)));
 	bar->AddItem(help);
 	return bar;
 }
@@ -551,7 +551,7 @@ MainWindow::_ShowResults(const std::vector<MediaInfo>& entries, const std::strin
 	// a search's "title" is just the words searched for
 	fListTitle = LooksLikeUrl(fLookupText.String()) ? listTitle : "";
 	BString label;
-	if (entries.size() == 1 && listTitle.empty())
+	if (entries.size() == 1)
 		label = B_TRANSLATE("1 video");
 	else if (!LooksLikeUrl(fLookupText.String()))
 		label.SetToFormat(B_TRANSLATE("%d results"), (int)entries.size());

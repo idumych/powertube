@@ -1,4 +1,4 @@
-// Copyright 2026, the Power Tube contributors.
+// Copyright 2026, the PowerTube contributors.
 // SPDX-License-Identifier: MIT
 #include "Downloads.h"
 
@@ -7,6 +7,7 @@
 #include <Directory.h>
 
 #include <ctime>
+#include <unistd.h>
 
 
 static BString
@@ -203,6 +204,12 @@ DownloadManager::Remove(int id)
 	if (job != fJobs.end()) {
 		job->second->Stop();
 		fJobs.erase(job);   // waits for it to end
+	}
+	// an unfinished one takes its partial files with it
+	Download* d = fList.Find(id);
+	if (d != NULL && d->state != kStateDone) {
+		for (const std::string& path : LeftoverFiles(*d))
+			unlink(path.c_str());
 	}
 	fList.Remove(id);
 	Save();

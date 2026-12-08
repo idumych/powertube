@@ -1,4 +1,4 @@
-# Power Tube — builds on Haiku, VitruvianOS (V\OS, a BeOS-like OS based on Linux) and Linux
+# PowerTube — builds on Haiku, VitruvianOS (V\OS, a BeOS-like OS based on Linux) and Linux
 # with Cosmoe
 # from the same sources. Generic beos-app-platforms template: fill in SRCS, the extra
 # LIBS, and the test target; keep the platform branches as they are.
@@ -46,7 +46,8 @@ ifneq ($(HAIKU_CROSS),)
   # tools/haiku-arm64/make-sysroot.sh, then make HAIKU_CROSS=1
   PLATFORM     := Haiku
   # (and tools/haiku-arm64/build-deps.sh's static libraries, if the app needs any)
-  override CXXFLAGS += $(HAIKU_CROSS_CFLAGS) -I$(HAIKU_ARM64)/deps/include
+  override CXXFLAGS += $(HAIKU_CROSS_CFLAGS) -I$(HAIKU_ARM64)/deps/include \
+                 -I$(HAIKU_ARM64_SYSROOT)/develop/headers/private/interface
   override LDFLAGS  += $(HAIKU_CROSS_LDFLAGS) -L$(HAIKU_ARM64)/deps/lib
   LIBS         := -lbe -ltracker -ltranslation -lnetwork $(APP_LIBS)
   RESOURCES     = rc -o obj/$(NAME).rsrc $(RDEF) && xres -o $@ obj/$(NAME).rsrc
@@ -54,6 +55,8 @@ else ifeq ($(UNAME),Haiku)
   PLATFORM     := Haiku
   LIBS         := -lbe -ltracker -ltranslation -lnetwork $(APP_LIBS)
   INSTALL_DIR  := $(shell finddir B_USER_NONPACKAGED_DIRECTORY)/apps
+  # BAboutWindow is still in R1/beta6's private headers
+  override CXXFLAGS += -I/boot/system/develop/headers/private/interface
   RESOURCES     = rc -o obj/$(NAME).rsrc $(RDEF) && xres -o $@ obj/$(NAME).rsrc
 else
   ifeq ($(shell pkg-config --exists vos 2>/dev/null && echo yes),yes)
