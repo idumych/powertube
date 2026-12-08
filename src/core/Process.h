@@ -29,6 +29,7 @@ public:
 	void Stop();                   // SIGTERM to the whole group
 	bool Running() const { return fRunning; }
 	bool Stopped() const { return fStopped; }
+	pid_t Pid() const { return fPid; }   // also its process group
 
 private:
 	void _Read(int fd, LineHandler onLine, ExitHandler onExit);
@@ -47,6 +48,7 @@ public:
 	bool Start(const std::vector<std::string>& args, const std::string& workDir = "");
 	void Stop() { fProcess.Stop(); }
 	bool Stopped() const { return fProcess.Stopped(); }
+	pid_t Pid() const { return fProcess.Pid(); }
 
 	std::vector<std::string> TakeLines();   // new lines since the last call
 	std::string Output();                   // everything, if keepOutput

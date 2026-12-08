@@ -5,6 +5,14 @@
 #include "Settings.h"
 
 #include <Directory.h>
+#ifdef __HAIKU__
+#include <OS.h>
+#endif
+
+#include <cerrno>
+#include <csignal>
+#include <cstring>
+#include <fstream>
 
 #include <ctime>
 #include <unistd.h>
@@ -16,6 +24,50 @@ ListPath()
 	BString path = SettingsDir();
 	path << "/downloads.json";
 	return path;
+}
+
+
+// Is the process with this pid one of our yt-dlps? false if it's gone
+static bool
+IsYtDlp(int pid)
+{
+#ifdef __HAIKU__
+	team_info info;
+	if (get_team_info(pid, &info) != B_OK)
+		return false;
+	return strstr(info.args, "yt-dlp") != NULL;   // "python3.14 .../yt-dlp ..."
+#else
+	std::ifstream in("/proc/" + std::to_string(pid) + "/cmdline");
+	std::string cmdline((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+	return cmdline.find("yt-dlp") != std::string::npos;
+#endif
+}
+
+
+static bool
+GroupAlive(int pid)
+{
+	return kill(-pid, 0) == 0 || errno == EPERM;
+}
+
+
+// A yt-dlp (and its ffmpeg) left running when the app was killed or crashed would
+// write the same files as the run that is about to start: stop it first. Its group
+// is ours if the leader is still yt-dlp, or gone while the group lives on (a group
+// id isn't given to a new process while the group exists).
+static void
+StopLeftover(int pid)
+{
+	if (!GroupAlive(pid))
+		return;
+	bool leaderAlive = kill(pid, 0) == 0;
+	if (leaderAlive && !IsYtDlp(pid))
+		return;   // the pid belongs to something else by now
+	kill(-pid, SIGTERM);
+	for (int i = 0; i < 50 && GroupAlive(pid); i++)
+		usleep(100000);
+	if (GroupAlive(pid))
+		kill(-pid, SIGKILL);
 }
 
 
@@ -42,7 +94,8 @@ DownloadManager::Load()
 	std::string text;
 	if (ReadTextFile(ListPath(), text))
 		fList.Load(text);
-	fList.Recover();
+	for (int pid : fList.Recover())
+		StopLeftover(pid);
 }
 
 
@@ -75,7 +128,8 @@ DownloadManager::_Start(Download& d)
 	d.phase = "Starting";
 	std::vector<std::string> args = DownloadArgs(d.options, d.url, fSettings.Tool());
 	d.log += "$ " + JoinArgs(args) + "\n";
-	job->Start(args, d.options.outputDir);
+	if (job->Start(args, d.options.outputDir))
+		d.pid = job->Pid();
 	fJobs[d.id] = std::move(job);
 	fDirty = true;
 }

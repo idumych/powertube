@@ -39,6 +39,8 @@ struct Download {
 	std::vector<std::string> targets; // files yt-dlp started writing, for cleaning up
 	std::string error;             // the last ERROR: line
 	std::string log;               // yt-dlp's output, capped
+	int pid = 0;                   // kStateRunning: yt-dlp's process (and group), so a
+	                               // yt-dlp left behind by a crash can be stopped
 
 	// live, not saved
 	double percent = -1;           // 0..100, -1 = unknown
@@ -90,8 +92,10 @@ public:
 	// maxRunning run at once; scheduled ones whose time has come count as waiting
 	std::vector<int> ToStart(int maxRunning, time_t now) const;
 	int RunningCount() const;
-	// After a restart nothing runs: running ones go back to the queue
-	void Recover();
+	// After a restart nothing of ours runs: running ones go back to the queue.
+	// Returns the yt-dlp processes they had, which may still be running if the
+	// app didn't quit normally.
+	std::vector<int> Recover();
 	// Forget finished ones (keepHistory false = incognito)
 	void ClearFinished();
 

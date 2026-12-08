@@ -400,7 +400,7 @@ TestQueue()
 	DownloadList loaded;
 	CHECK(loaded.Load(saved));
 	CHECK_EQ(loaded.Items().size(), (size_t)3);
-	loaded.Recover();
+	CHECK(loaded.Recover().empty());
 	CHECK(loaded.Find(a)->state == kStateQueued);
 	CHECK_EQ(loaded.Find(b)->files[0], std::string("/x/y.mp4"));
 	CHECK_EQ(loaded.Find(c)->startAt, (time_t)1000);
@@ -412,6 +412,19 @@ TestQueue()
 	CHECK(loaded.Remove(a));
 	CHECK(!loaded.Remove(a));
 	CHECK(!loaded.Load("not json"));
+
+	// a crash leaves "running" ones with their yt-dlp's pid: Recover hands it back once
+	DownloadList crashed;
+	Download running;
+	running.url = "u";
+	running.state = kStateRunning;
+	running.pid = 4242;
+	crashed.Add(running);
+	DownloadList reloaded;
+	CHECK(reloaded.Load(crashed.Save()));
+	CHECK(reloaded.Recover() == std::vector<int>({4242}));
+	CHECK(reloaded.Items()[0].state == kStateQueued);
+	CHECK(reloaded.Recover().empty());
 	CHECK_EQ(loaded.Items().size(), (size_t)2);   // kept on failure
 }
 
@@ -421,8 +434,10 @@ TestFinish()
 {
 	Download done;
 	done.log = std::string(10000, 'x') + "\nlast line\n";
+	done.pid = 99;
 	FinishDownload(done, 0, false, 100);
 	CHECK(done.state == kStateDone);
+	CHECK_EQ(done.pid, 0);
 	CHECK_EQ(done.percent, 100.0);
 	CHECK_EQ(done.finished, (time_t)100);
 	CHECK(done.log.size() <= 4096);   // only the end is kept

@@ -62,6 +62,7 @@ Download::ToJson() const
 	j.Set("targets", targetList);
 	j.Set("error", error);
 	j.Set("log", log);
+	j.Set("pid", pid);
 	return j;
 }
 
@@ -91,6 +92,7 @@ Download::FromJson(const Json& j)
 			d.targets.push_back(t.AsString());
 	d.error = j.Str("error");
 	d.log = j.Str("log");
+	d.pid = (int)j.Num("pid");
 	return d;
 }
 
@@ -267,15 +269,20 @@ DownloadList::ToStart(int maxRunning, time_t now) const
 }
 
 
-void
+std::vector<int>
 DownloadList::Recover()
 {
+	std::vector<int> pids;
 	for (Download& d : fItems) {
 		if (d.state == kStateRunning) {
 			d.state = kStateQueued;
 			d.percent = -1;
 		}
+		if (d.pid > 0)
+			pids.push_back(d.pid);
+		d.pid = 0;
 	}
+	return pids;
 }
 
 
@@ -324,6 +331,7 @@ void
 FinishDownload(Download& d, int status, bool stopped, time_t now)
 {
 	d.finished = now;
+	d.pid = 0;
 	d.speed = 0;
 	d.eta = -1;
 	d.phase.clear();
