@@ -81,30 +81,6 @@ DownloadManager::_Start(Download& d)
 }
 
 
-void
-DownloadManager::_Finish(Download& d, int status, bool stopped)
-{
-	d.finished = time(NULL);
-	d.speed = 0;
-	d.eta = -1;
-	if (stopped)
-		d.state = kStateCancelled;
-	else if (status == 0) {
-		d.state = kStateDone;
-		d.percent = 100;
-	} else {
-		d.state = kStateFailed;
-		if (d.error.empty()) {
-			d.error = status == 127
-				? "yt-dlp isn't installed (pkgman install yt_dlp)"
-				: "yt-dlp stopped with status " + std::to_string(status);
-		}
-	}
-	d.phase.clear();
-	fDirty = true;
-}
-
-
 bool
 DownloadManager::Poll()
 {
@@ -124,7 +100,8 @@ DownloadManager::Poll()
 			if (d != NULL) {
 				for (const std::string& line : job.TakeLines())
 					ApplyOutputLine(*d, line);
-				_Finish(*d, status, job.Stopped());
+				FinishDownload(*d, status, job.Stopped(), time(NULL));
+				fDirty = true;
 			}
 			it = fJobs.erase(it);
 			changed = true;

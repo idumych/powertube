@@ -140,6 +140,28 @@ TestSearch()
 	}
 	CHECK(!ParseMediaJson(Json(5), entries, listTitle));
 
+	// a thumbnail that isn't a web address never reaches curl
+	Json odd;
+	CHECK(Json::Parse("{\"id\": \"x\", \"extractor_key\": \"Generic\", "
+		"\"webpage_url\": \"https://example.com/v\", \"thumbnail\": \"-O\", "
+		"\"thumbnails\": [{\"url\": \"--config=/x.jpg\"}]}", odd));
+	entries.clear();
+	CHECK(ParseMediaJson(odd, entries, listTitle));
+	CHECK_EQ(entries[0].thumbnail, std::string(""));
+
+	// the lookup's mixed output: the JSON line, or the error
+	std::string lookupError;
+	entries.clear();
+	CHECK(ParseLookupOutput("WARNING: x\n" + ReadFile("tests/fixtures/search.json"),
+		entries, listTitle, lookupError));
+	CHECK_EQ(entries.size(), (size_t)3);
+	entries.clear();
+	CHECK(!ParseLookupOutput("[youtube] x\nERROR: [youtube] abc: Video unavailable\n",
+		entries, listTitle, lookupError));
+	CHECK_EQ(lookupError, std::string("[youtube] abc: Video unavailable"));
+	CHECK(!ParseLookupOutput("", entries, listTitle, lookupError));
+	CHECK(lookupError.empty());
+
 	// a channel's entries take its uploader
 	Json channel;
 	CHECK(Json::Parse("{\"_type\": \"playlist\", \"title\": \"jawed - Videos\", "
@@ -395,6 +417,41 @@ TestQueue()
 
 
 static void
+TestFinish()
+{
+	Download done;
+	done.log = std::string(10000, 'x') + "\nlast line\n";
+	FinishDownload(done, 0, false, 100);
+	CHECK(done.state == kStateDone);
+	CHECK_EQ(done.percent, 100.0);
+	CHECK_EQ(done.finished, (time_t)100);
+	CHECK(done.log.size() <= 4096);   // only the end is kept
+	CHECK(done.log.find("last line") != std::string::npos);
+
+	Download cancelled;
+	FinishDownload(cancelled, 143, true, 100);   // stopped wins over the status
+	CHECK(cancelled.state == kStateCancelled);
+	CHECK(cancelled.error.empty());
+
+	Download failed;
+	failed.log = std::string(10000, 'y');
+	FinishDownload(failed, 1, false, 100);
+	CHECK(failed.state == kStateFailed);
+	CHECK_EQ(failed.error, std::string("yt-dlp stopped with status 1"));
+	CHECK_EQ(failed.log.size(), (size_t)10000);   // kept whole, to see why
+
+	Download missing;
+	FinishDownload(missing, 127, false, 100);
+	CHECK(missing.error.find("pkgman install yt_dlp") != std::string::npos);
+
+	Download withError;
+	withError.error = "Video unavailable";
+	FinishDownload(withError, 1, false, 100);
+	CHECK_EQ(withError.error, std::string("Video unavailable"));
+}
+
+
+static void
 TestTemplates()
 {
 	auto defaults = DefaultTemplates();
@@ -411,10 +468,18 @@ TestTemplates()
 static void
 TestProcess()
 {
-	std::string output;
-	CHECK_EQ(Process::Run({"sh", "-c", "echo one; echo two >&2; exit 3"}, output), 3);
-	CHECK_EQ(output, std::string("one\n"));
-	CHECK_EQ(Process::Run({"no-such-program-here"}, output), 127);
+	// the pipe never leaks into another child: a long-running one started meanwhile
+	// mustn't keep a short one from ending
+	Job longJob;
+	CHECK(longJob.Start({"sh", "-c", "sleep 3"}));
+	Job quick;
+	CHECK(quick.Start({"sh", "-c", "echo quick"}));
+	auto startQuick = std::chrono::steady_clock::now();
+	for (int i = 0; i < 300 && !quick.Done(); i++)
+		std::this_thread::sleep_for(std::chrono::milliseconds(10));
+	CHECK(quick.Done());
+	CHECK(std::chrono::steady_clock::now() - startQuick < std::chrono::seconds(2));
+	longJob.Stop();
 
 	std::vector<std::string> lines;
 	std::atomic<int> status{-100};
@@ -475,6 +540,7 @@ main()
 	TestDownloadArgs();
 	TestOutputLines();
 	TestQueue();
+	TestFinish();
 	TestTemplates();
 	TestProcess();
 	printf("%d checks, %d failed\n", sChecks, sFailures);

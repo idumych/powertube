@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 #include "SettingsWindow.h"
 
+#include "MenuFields.h"
 #include "Messages.h"
 
 #include <Box.h>
@@ -17,6 +18,8 @@
 #include <TabView.h>
 #include <TextControl.h>
 
+#include <vector>
+
 #undef B_TRANSLATION_CONTEXT
 #define B_TRANSLATION_CONTEXT "SettingsWindow"
 
@@ -28,38 +31,15 @@ enum {
 };
 
 
+// a menu of value strings; the labels are the values unless given
 static BMenuField*
 MenuOf(const char* name, const char* label, const char* const* labels, const char* const* values,
 	int count)
 {
-	BPopUpMenu* menu = new BPopUpMenu(name);
-	for (int i = 0; i < count; i++) {
-		BMessage* message = new BMessage(kMsgChanged);
-		message->AddString("value", values[i]);
-		menu->AddItem(new BMenuItem(labels[i], message));
-	}
-	return new BMenuField(name, label, menu);
-}
-
-
-static void
-Mark(BMenuField* field, const BString& value)
-{
-	BMenu* menu = field->Menu();
-	for (int32 i = 0; i < menu->CountItems(); i++) {
-		BMenuItem* item = menu->ItemAt(i);
-		item->SetMarked(value == item->Message()->GetString("value", ""));
-	}
-	if (menu->FindMarked() == NULL && menu->CountItems() > 0)
-		menu->ItemAt(0)->SetMarked(true);
-}
-
-
-static BString
-Value(BMenuField* field)
-{
-	BMenuItem* item = field->Menu()->FindMarked();
-	return item != NULL ? item->Message()->GetString("value", "") : "";
+	std::vector<Choice> choices;
+	for (int i = 0; i < count; i++)
+		choices.push_back({values[i], labels[i]});
+	return ChoiceField(name, label, choices.data(), count, kMsgChanged);
 }
 
 
@@ -116,15 +96,8 @@ SettingsWindow::SettingsWindow(BMessenger target, const AppSettings& settings)
 		"480p", "360p", B_TRANSLATE("Smallest")};
 	const char* qualities[] = {"0", "2160", "1440", "1080", "720", "480", "360", "worst"};
 	fVideoQuality = MenuOf("quality", B_TRANSLATE("Video quality:"), qualityLabels, qualities, 8);
-	const char* containerLabels[] = {B_TRANSLATE("As it comes"), "MP4", "WebM", "Matroska"};
-	const char* containers[] = {"", "mp4", "webm", "mkv"};
-	fContainer = MenuOf("container", B_TRANSLATE("Video container:"), containerLabels,
-		containers, 4);
-	const char* audioLabels[] = {B_TRANSLATE("As it comes"), "MP3", "M4A (AAC)", "Opus",
-		"FLAC", "WAV"};
-	const char* audioFormats[] = {"", "mp3", "m4a", "opus", "flac", "wav"};
-	fAudioFormat = MenuOf("audioFormat", B_TRANSLATE("Audio format:"), audioLabels,
-		audioFormats, 6);
+	fContainer = ContainerField(B_TRANSLATE("Video container:"), kMsgChanged);
+	fAudioFormat = AudioFormatField(B_TRANSLATE("Audio format:"), kMsgChanged);
 	fSubtitles = Check("subtitles", B_TRANSLATE("Embed subtitles in videos"));
 	fChapters = Check("chapters", B_TRANSLATE("Add chapters"));
 	fSponsors = Check("sponsors", B_TRANSLATE("Cut out sponsored parts (SponsorBlock)"));
@@ -249,21 +222,21 @@ SettingsWindow::_Show(const AppSettings& s)
 	fVideoFolder->SetText(s.videoFolder);
 	fAudioFolder->SetText(s.audioFolder);
 	fCommandFolder->SetText(s.commandFolder);
-	Mark(fMaxRunning, BString() << s.maxRunning);
-	Mark(fSearchCount, BString() << s.searchCount);
+	MarkChoice(fMaxRunning, BString() << s.maxRunning);
+	MarkChoice(fSearchCount, BString() << s.searchCount);
 	fAskOptions->SetValue(s.askOptions);
 	fIncognito->SetValue(s.incognito);
 	fWatchClipboard->SetValue(s.watchClipboard);
-	Mark(fVideoQuality, s.video.worst ? BString("worst") : BString() << s.video.maxHeight);
-	Mark(fContainer, s.video.container.c_str());
-	Mark(fAudioFormat, s.audio.audioFormat.c_str());
+	MarkChoice(fVideoQuality, s.video.worst ? BString("worst") : BString() << s.video.maxHeight);
+	MarkChoice(fContainer, s.video.container.c_str());
+	MarkChoice(fAudioFormat, s.audio.audioFormat.c_str());
 	fSubtitles->SetValue(s.video.embedSubtitles);
 	fChapters->SetValue(s.video.embedChapters);
 	fSponsors->SetValue(!s.video.sponsorBlock.empty());
 	fSponsorCategories->SetText(s.video.sponsorBlock.empty() ? "sponsor,selfpromo,interaction"
 		: s.video.sponsorBlock.c_str());
 	fFilename->SetText(s.video.filename.c_str());
-	Mark(fRuntime, s.tool.jsRuntime.c_str());
+	MarkChoice(fRuntime, s.tool.jsRuntime.c_str());
 	fRemoteSolver->SetValue(s.remoteSolver);
 	fCookies->SetText(s.tool.cookiesFile.c_str());
 	fRateLimit->SetText(s.tool.rateLimit.c_str());
@@ -278,16 +251,16 @@ SettingsWindow::_Collect()
 	s.videoFolder = fVideoFolder->Text();
 	s.audioFolder = fAudioFolder->Text();
 	s.commandFolder = fCommandFolder->Text();
-	s.maxRunning = atoi(Value(fMaxRunning));
-	s.searchCount = atoi(Value(fSearchCount));
+	s.maxRunning = atoi(ChoiceValue(fMaxRunning));
+	s.searchCount = atoi(ChoiceValue(fSearchCount));
 	s.askOptions = fAskOptions->Value() == B_CONTROL_ON;
 	s.incognito = fIncognito->Value() == B_CONTROL_ON;
 	s.watchClipboard = fWatchClipboard->Value() == B_CONTROL_ON;
-	BString quality = Value(fVideoQuality);
+	BString quality = ChoiceValue(fVideoQuality);
 	s.video.worst = quality == "worst";
 	s.video.maxHeight = s.video.worst ? 0 : atoi(quality);
-	s.video.container = Value(fContainer).String();
-	s.audio.audioFormat = Value(fAudioFormat).String();
+	s.video.container = ChoiceValue(fContainer).String();
+	s.audio.audioFormat = ChoiceValue(fAudioFormat).String();
 	s.video.embedSubtitles = fSubtitles->Value() == B_CONTROL_ON;
 	s.video.embedChapters = fChapters->Value() == B_CONTROL_ON;
 	std::string categories = BString(fSponsorCategories->Text()).Trim().String();
@@ -296,7 +269,7 @@ SettingsWindow::_Collect()
 	std::string filename = BString(fFilename->Text()).Trim().String();
 	s.video.filename = filename.empty() ? "%(title)s.%(ext)s" : filename;
 	s.audio.filename = s.video.filename;
-	s.tool.jsRuntime = Value(fRuntime).String();
+	s.tool.jsRuntime = ChoiceValue(fRuntime).String();
 	s.remoteSolver = fRemoteSolver->Value() == B_CONTROL_ON;
 	s.tool.cookiesFile = BString(fCookies->Text()).Trim().String();
 	s.tool.rateLimit = BString(fRateLimit->Text()).Trim().String();

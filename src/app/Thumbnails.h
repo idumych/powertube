@@ -28,9 +28,12 @@ public:
 	const BBitmap* Get(const std::string& url);
 	// Follow the fetches; true if a picture arrived
 	bool Poll();
+	// Let go of the pictures in memory (they're read from disk again when drawn)
+	void Forget();
 
 private:
 	BBitmap* _Load(const BString& path);
+	void _Prune();
 	BString _PathFor(const std::string& url) const;
 	void _StartNext();
 

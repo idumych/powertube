@@ -38,7 +38,6 @@ public:
 
 private:
 	void _Start(Download& download);
-	void _Finish(Download& download, int status, bool stopped);
 
 	const AppSettings& fSettings;
 	DownloadList fList;

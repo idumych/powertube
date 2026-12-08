@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 #include "DownloadWindow.h"
 
+#include "MenuFields.h"
 #include "Messages.h"
 #include "Queue.h"
 
@@ -41,35 +42,6 @@ enum {
 };
 
 static const int kHeights[] = {2160, 1440, 1080, 720, 480, 360, 240};
-
-
-static BMenuField*
-ChoiceField(const char* name, const char* label, const char* const* values,
-	const char* const* labels, int count, const std::string& current)
-{
-	BPopUpMenu* menu = new BPopUpMenu(name);
-	for (int i = 0; i < count; i++) {
-		BMessage* message = new BMessage(kMsgToggle);
-		message->AddString("value", values[i]);
-		BMenuItem* item = new BMenuItem(labels[i], message);
-		item->SetMarked(current == values[i]);
-		menu->AddItem(item);
-	}
-	if (menu->FindMarked() == NULL)
-		menu->ItemAt(0)->SetMarked(true);
-	return new BMenuField(name, label, menu);
-}
-
-
-static std::string
-ChoiceValue(BMenuField* field)
-{
-	BMenuItem* item = field->Menu()->FindMarked();
-	const char* value = "";
-	if (item != NULL && item->Message() != NULL)
-		item->Message()->FindString("value", &value);
-	return value;
-}
 
 
 DownloadWindow::DownloadWindow(BMessenger target, const std::vector<MediaInfo>& entries,
@@ -114,15 +86,8 @@ DownloadWindow::DownloadWindow(BMessenger target, const std::vector<MediaInfo>& 
 
 	fQualityMenu = new BPopUpMenu("quality");
 	fQuality = new BMenuField("quality", B_TRANSLATE("Quality:"), fQualityMenu);
-	const char* containers[] = {"", "mp4", "webm", "mkv"};
-	const char* containerLabels[] = {B_TRANSLATE("As it comes"), "MP4", "WebM", "Matroska"};
-	fContainer = ChoiceField("container", B_TRANSLATE("Container:"), containers,
-		containerLabels, 4, "");
-	const char* audioFormats[] = {"", "mp3", "m4a", "opus", "flac", "wav"};
-	const char* audioLabels[] = {B_TRANSLATE("As it comes"), "MP3", "M4A (AAC)", "Opus",
-		"FLAC", "WAV"};
-	fAudioFormat = ChoiceField("audioFormat", B_TRANSLATE("Format:"), audioFormats,
-		audioLabels, 6, "");
+	fContainer = ContainerField(B_TRANSLATE("Container:"), kMsgToggle);
+	fAudioFormat = AudioFormatField(B_TRANSLATE("Format:"), kMsgToggle);
 
 	fFolder = new BTextControl("folder", B_TRANSLATE("Save in:"), "", NULL);
 	BButton* chooseFolder = new BButton("chooseFolder",
@@ -178,6 +143,9 @@ DownloadWindow::DownloadWindow(BMessenger target, const std::vector<MediaInfo>& 
 	}
 	fError = new BStringView("error", "");
 	fError->SetHighColor(ui_color(B_FAILURE_COLOR));
+	// a long yt-dlp error is cut off (the tooltip has it all), not widening the window
+	fError->SetExplicitMinSize(BSize(10, B_SIZE_UNSET));
+	fError->SetExplicitPreferredSize(BSize(10, B_SIZE_UNSET));
 	BButton* cancel = new BButton("cancel", B_TRANSLATE("Cancel"),
 		new BMessage(B_QUIT_REQUESTED));
 	fDownloadButton = new BButton("download", B_TRANSLATE("Download"),
@@ -306,14 +274,8 @@ void
 DownloadWindow::_FillFromOptions(const DownloadOptions& o)
 {
 	fFolder->SetText(o.outputDir.c_str());
-	for (int32 i = 0; i < fContainer->Menu()->CountItems(); i++) {
-		BMenuItem* item = fContainer->Menu()->ItemAt(i);
-		item->SetMarked(item->Message()->GetString("value", "") == o.container);
-	}
-	for (int32 i = 0; i < fAudioFormat->Menu()->CountItems(); i++) {
-		BMenuItem* item = fAudioFormat->Menu()->ItemAt(i);
-		item->SetMarked(item->Message()->GetString("value", "") == o.audioFormat);
-	}
+	MarkChoice(fContainer, o.container.c_str());
+	MarkChoice(fAudioFormat, o.audioFormat.c_str());
 	fSubtitles->SetValue(o.embedSubtitles);
 	fSubtitleLanguages->SetText(o.subtitleLanguages.c_str());
 	fChapters->SetValue(o.embedChapters);
@@ -389,28 +351,24 @@ DownloadWindow::_FormatsArrived()
 	fLookup.reset();
 	delete fPoll;
 	fPoll = NULL;
-	size_t start = 0;
-	while (start < output.size()) {
-		size_t end = output.find('\n', start);
-		std::string line = output.substr(start, end == std::string::npos ? end : end - start);
-		Json json;
-		std::vector<MediaInfo> entries;
-		std::string listTitle;
-		if (!line.empty() && line[0] == '{' && Json::Parse(line, json)
-			&& ParseMediaJson(json, entries, listTitle) && entries.size() == 1) {
-			// keep the address and picture we had; take everything else
-			MediaInfo info = entries[0];
-			info.url = fEntries[0].url;
-			if (info.thumbnail.empty())
-				info.thumbnail = fEntries[0].thumbnail;
-			fEntries[0] = info;
-			if (BString(fTitle->Text()).IsEmpty())
-				fTitle->SetText(info.title.c_str());
-			break;
-		}
-		if (end == std::string::npos)
-			break;
-		start = end + 1;
+	std::vector<MediaInfo> entries;
+	std::string listTitle, error;
+	if (ParseLookupOutput(output, entries, listTitle, error) && entries.size() == 1) {
+		// keep the address and picture we had; take everything else
+		MediaInfo info = entries[0];
+		info.url = fEntries[0].url;
+		if (info.thumbnail.empty())
+			info.thumbnail = fEntries[0].thumbnail;
+		fEntries[0] = info;
+		if (BString(fTitle->Text()).IsEmpty())
+			fTitle->SetText(info.title.c_str());
+	} else {
+		// the qualities still work; say why there's no list of formats
+		BString text(B_TRANSLATE("No list of formats"));
+		if (!error.empty())
+			text << ": " << error.c_str();
+		fError->SetText(text);
+		fError->SetToolTip(text);
 	}
 	_FillQualityMenu();
 }
@@ -461,8 +419,8 @@ DownloadWindow::_Collect(DownloadOptions& o, time_t& startAt)
 		o.worst = quality->Message()->GetBool("worst", false);
 		o.formatId = quality->Message()->GetString("format", "");
 	}
-	o.container = ChoiceValue(fContainer);
-	o.audioFormat = ChoiceValue(fAudioFormat);
+	o.container = ChoiceValue(fContainer).String();
+	o.audioFormat = ChoiceValue(fAudioFormat).String();
 	o.embedSubtitles = fType == kTypeVideo && fSubtitles->Value() == B_CONTROL_ON;
 	o.subtitleLanguages = fSubtitleLanguages->Text();
 	o.embedChapters = fChapters->Value() == B_CONTROL_ON;

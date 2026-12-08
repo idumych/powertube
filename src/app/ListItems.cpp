@@ -18,13 +18,6 @@ static const float kPad = 6;
 
 
 static float
-ThumbWidth(float scale)
-{
-	return ThumbnailCache::kWidth * scale;
-}
-
-
-static float
 ItemHeight(const BFont* font)
 {
 	font_height fh;
@@ -90,7 +83,7 @@ DrawLine(BView* owner, BRect frame, float y, const std::string& text, bool bold,
 	owner->SetFont(&font);
 	font_height fh;
 	font.GetHeight(&fh);
-	float left = frame.left + kPad * 2 + ThumbWidth(1);
+	float left = frame.left + kPad * 2 + ThumbnailCache::kWidth;
 	float width = frame.right - kPad - left;
 	BString line(text.c_str());
 	font.TruncateString(&line, B_TRUNCATE_END, width);
@@ -241,13 +234,13 @@ DownloadItem::DrawItem(BView* owner, BRect frame, bool complete)
 
 	if (d->state == kStateRunning && d->percent >= 0) {
 		// a progress bar in the system's look, then the status beside it
-		float left = frame.left + kPad * 2 + ThumbWidth(1);
+		float left = frame.left + kPad * 2 + ThumbnailCache::kWidth;
 		BRect bar(left, y + 1, std::min(frame.right - kPad, left + 160), y + 11);
 		rgb_color base = ui_color(B_PANEL_BACKGROUND_COLOR);
 		be_control_look->DrawStatusBar(owner, bar, frame, base,
 			ui_color(B_STATUS_BAR_COLOR), bar.left + bar.Width() * d->percent / 100);
 		BRect rest = frame;
-		rest.left = bar.right + kPad - kPad * 2 - ThumbWidth(1);
+		rest.left = bar.right + kPad - kPad * 2 - ThumbnailCache::kWidth;
 		DrawLine(owner, rest, y - 2, DownloadStatusLine(*d), false, IsSelected(), true);
 	} else
 		DrawLine(owner, frame, y, DownloadStatusLine(*d), false, IsSelected(),

@@ -507,25 +507,9 @@ MainWindow::_LookupDone()
 		return;
 	}
 
-	// -J prints the whole answer on one line; errors come on stderr, mixed in
-	std::string jsonLine, error;
-	size_t start = 0;
-	while (start < output.size()) {
-		size_t end = output.find('\n', start);
-		std::string line = output.substr(start, end == std::string::npos ? end : end - start);
-		if (!line.empty() && line[0] == '{')
-			jsonLine = line;
-		else if (line.compare(0, 7, "ERROR: ") == 0)
-			error = line.substr(7);
-		if (end == std::string::npos)
-			break;
-		start = end + 1;
-	}
-	Json json;
 	std::vector<MediaInfo> entries;
-	std::string listTitle;
-	if (!jsonLine.empty() && Json::Parse(jsonLine, json)
-		&& ParseMediaJson(json, entries, listTitle)) {
+	std::string listTitle, error;
+	if (ParseLookupOutput(output, entries, listTitle, error)) {
 		_ShowResults(entries, listTitle);
 		return;
 	}
@@ -546,6 +530,7 @@ MainWindow::_ShowResults(const std::vector<MediaInfo>& entries, const std::strin
 {
 	while (BListItem* item = fResults->RemoveItem((int32)0))
 		delete item;
+	fThumbnails->Forget();   // the old results' pictures; the lists reload theirs
 	for (const MediaInfo& info : entries)
 		fResults->AddItem(new ResultItem(info, fThumbnails.get()));
 	// a search's "title" is just the words searched for

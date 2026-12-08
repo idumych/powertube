@@ -8,7 +8,18 @@
 #include <cstring>
 
 
-static const size_t kMaxLog = 64 * 1024;
+static const size_t kMaxLog = 64 * 1024;          // while it runs, or when it failed
+static const size_t kFinishedLog = 4 * 1024;      // once it has finished
+
+
+static void
+KeepLogEnd(std::string& log, size_t limit)
+{
+	if (log.size() <= limit)
+		return;
+	size_t cut = log.find('\n', log.size() - limit);
+	log.erase(0, cut == std::string::npos ? log.size() - limit : cut + 1);
+}
 
 
 const char*
@@ -189,10 +200,7 @@ ApplyOutputLine(Download& d, const std::string& line)
 	d.log += line;
 	if (d.log.empty() || d.log.back() != '\n')
 		d.log += '\n';
-	if (d.log.size() > kMaxLog) {
-		size_t cut = d.log.find('\n', d.log.size() - kMaxLog);
-		d.log.erase(0, cut == std::string::npos ? d.log.size() - kMaxLog : cut + 1);
-	}
+	KeepLogEnd(d.log, kMaxLog);
 }
 
 
@@ -309,6 +317,30 @@ DownloadList::Load(const std::string& text)
 		fItems.push_back(d);
 	}
 	return true;
+}
+
+
+void
+FinishDownload(Download& d, int status, bool stopped, time_t now)
+{
+	d.finished = now;
+	d.speed = 0;
+	d.eta = -1;
+	d.phase.clear();
+	if (stopped)
+		d.state = kStateCancelled;
+	else if (status == 0) {
+		d.state = kStateDone;
+		d.percent = 100;
+		KeepLogEnd(d.log, kFinishedLog);
+	} else {
+		d.state = kStateFailed;
+		if (d.error.empty()) {
+			d.error = status == 127
+				? "yt-dlp isn't installed (pkgman install yt_dlp)"
+				: "yt-dlp stopped with status " + std::to_string(status);
+		}
+	}
 }
 
 

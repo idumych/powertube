@@ -69,6 +69,11 @@ struct OutputLine {
 OutputLine ParseOutputLine(const std::string& line);
 // Apply a line to the download (progress, files, error, log)
 void ApplyOutputLine(Download& download, const std::string& line);
+// yt-dlp has ended: cancelled if it was stopped, finished if it exited with 0,
+// failed otherwise (with a message if yt-dlp gave none). A finished one keeps only
+// the end of its log, so the saved list doesn't grow with every download's output.
+void FinishDownload(Download& download, int status, bool stopped, time_t now);
+
 // What an unfinished download leaves behind: its .part and .ytdl files, and
 // pieces it had finished but not yet merged (not the finished files themselves)
 std::vector<std::string> LeftoverFiles(const Download& download);

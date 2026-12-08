@@ -30,9 +30,6 @@ public:
 	bool Running() const { return fRunning; }
 	bool Stopped() const { return fStopped; }
 
-	// Run to the end, collecting stdout only; the exit status, -1 if it didn't run
-	static int Run(const std::vector<std::string>& args, std::string& output);
-
 private:
 	void _Read(int fd, LineHandler onLine, ExitHandler onExit);
 

@@ -48,6 +48,5 @@ enum {
 	kMsgTemplatesChanged = 'tmch',
 	kMsgShowTerminal = 'term',
 	kMsgWindowClosed = 'wcls',     // "window" pointer
-	kMsgThumbnail = 'thmb',
 	kMsgWebsite = 'webs'
 };

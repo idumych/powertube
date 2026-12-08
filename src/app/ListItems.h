@@ -18,7 +18,6 @@ public:
 	void DrawItem(BView* owner, BRect frame, bool complete) override;
 	void Update(BView* owner, const BFont* font) override;
 	const MediaInfo& Info() const { return fInfo; }
-	void SetInfo(const MediaInfo& info) { fInfo = info; }
 
 private:
 	MediaInfo fInfo;

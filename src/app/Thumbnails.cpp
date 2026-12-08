@@ -4,20 +4,48 @@
 
 #include "Settings.h"
 
+#include <Directory.h>
 #include <Entry.h>
 #include <TranslationUtils.h>
 #include <View.h>
 
 #include <algorithm>
+#include <ctime>
 #include <cstdio>
 
 static const size_t kMaxFetches = 4;
+static const time_t kKeepFor = 30 * 24 * 3600;   // on disk
 
 
 ThumbnailCache::ThumbnailCache()
 	:
 	fDir(CacheDir())
 {
+	_Prune();
+}
+
+
+// pictures nobody has needed for a month go
+void
+ThumbnailCache::_Prune()
+{
+	BDirectory dir(fDir);
+	BEntry entry;
+	time_t old = time(NULL) - kKeepFor;
+	while (dir.GetNextEntry(&entry) == B_OK) {
+		time_t modified;
+		if (entry.GetModificationTime(&modified) == B_OK && modified < old)
+			entry.Remove();
+	}
+}
+
+
+void
+ThumbnailCache::Forget()
+{
+	for (auto& [url, bitmap] : fBitmaps)
+		delete bitmap;
+	fBitmaps.clear();
 }
 
 
@@ -88,7 +116,9 @@ ThumbnailCache::Get(const std::string& url)
 		|| std::find(fWaiting.begin(), fWaiting.end(), url) != fWaiting.end())
 		return NULL;
 	BString path = _PathFor(url);
-	if (BEntry(path).Exists()) {
+	BEntry entry(path);
+	if (entry.Exists()) {
+		entry.SetModificationTime(time(NULL));   // still in use: keep it
 		BBitmap* bitmap = _Load(path);
 		fBitmaps[url] = bitmap;
 		return bitmap;

@@ -38,8 +38,6 @@ struct MediaInfo {
 	double duration = 0;       // seconds, 0 = unknown or live
 	std::string uploadDate;    // YYYYMMDD
 	std::vector<MediaFormat> formats;   // empty for flat playlist entries
-	std::vector<std::string> subtitles; // language codes with subtitles
-	bool hasChapters = false;
 	bool isLive = false;
 };
 
@@ -47,6 +45,12 @@ struct MediaInfo {
 // sets listTitle. False if the JSON doesn't look like yt-dlp's.
 bool ParseMediaJson(const Json& json, std::vector<MediaInfo>& entries,
 	std::string& listTitle);
+
+// The output of InfoArgs' yt-dlp run (stdout and stderr mixed): -J prints its answer
+// on one line. False with error set (yt-dlp's last ERROR: line, or "") if there's
+// no usable answer.
+bool ParseLookupOutput(const std::string& output, std::vector<MediaInfo>& entries,
+	std::string& listTitle, std::string& error);
 
 // Formats with video, best first, and formats with only audio, best first
 std::vector<MediaFormat> VideoFormats(const std::vector<MediaFormat>& formats);

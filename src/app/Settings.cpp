@@ -175,11 +175,13 @@ SaveSettings(const AppSettings& settings)
 {
 	BMessage archive;
 	settings.Archive(&archive);
+	std::string data(archive.FlattenedSize(), '\0');
+	if (archive.Flatten(&data[0], data.size()) != B_OK)
+		return;
+	// a new file renamed over the old one, so a crash can't leave half a file
 	BString path = SettingsDir();
 	path << "/settings";
-	BFile file(path, B_WRITE_ONLY | B_CREATE_FILE | B_ERASE_FILE);
-	if (file.InitCheck() == B_OK)
-		archive.Flatten(&file);
+	WriteTextFile(path, data);
 }
 
 

@@ -38,6 +38,14 @@ ParseFormat(const Json& json)
 }
 
 
+// Only web addresses: anything else would reach curl as an option ("-O", "-K...")
+static bool
+IsWebAddress(const std::string& url)
+{
+	return url.compare(0, 7, "http://") == 0 || url.compare(0, 8, "https://") == 0;
+}
+
+
 static std::string
 PickThumbnail(const Json& json, const std::string& extractor, const std::string& id)
 {
@@ -45,16 +53,18 @@ PickThumbnail(const Json& json, const std::string& extractor, const std::string&
 	if (!id.empty() && (extractor == "Youtube" || extractor == "youtube"))
 		return "https://i.ytimg.com/vi/" + id + "/mqdefault.jpg";
 	std::string thumbnail = json.Str("thumbnail");
-	if (!thumbnail.empty())
+	if (IsWebAddress(thumbnail))
 		return thumbnail;
 	const Json& thumbnails = json["thumbnails"];
 	// the list goes from small to large; take the first JPEG or PNG one
 	for (const Json& t : thumbnails.Items()) {
 		std::string url = t.Str("url");
-		if (url.find(".jpg") != std::string::npos || url.find(".png") != std::string::npos)
+		if (IsWebAddress(url) && (url.find(".jpg") != std::string::npos
+				|| url.find(".png") != std::string::npos))
 			return url;
 	}
-	return thumbnails.Size() > 0 ? thumbnails[thumbnails.Size() - 1].Str("url") : "";
+	std::string last = thumbnails.Size() > 0 ? thumbnails[thumbnails.Size() - 1].Str("url") : "";
+	return IsWebAddress(last) ? last : "";
 }
 
 
@@ -80,11 +90,6 @@ ParseEntry(const Json& json)
 		if (format.HasVideo() || format.HasAudio())
 			info.formats.push_back(format);
 	}
-	for (const auto& [language, tracks] : json["subtitles"].Members()) {
-		if (language != "live_chat")
-			info.subtitles.push_back(language);
-	}
-	info.hasChapters = json["chapters"].Size() > 0;
 	return info;
 }
 
@@ -135,6 +140,30 @@ Duplicate(const MediaFormat& f, const std::vector<MediaFormat>& formats)
 			return true;
 	}
 	return false;
+}
+
+
+bool
+ParseLookupOutput(const std::string& output, std::vector<MediaInfo>& entries,
+	std::string& listTitle, std::string& error)
+{
+	std::string jsonLine;
+	error.clear();
+	size_t start = 0;
+	while (start < output.size()) {
+		size_t end = output.find('\n', start);
+		std::string line = output.substr(start, end == std::string::npos ? end : end - start);
+		if (!line.empty() && line[0] == '{')
+			jsonLine = line;
+		else if (line.compare(0, 7, "ERROR: ") == 0)
+			error = line.substr(7);
+		if (end == std::string::npos)
+			break;
+		start = end + 1;
+	}
+	Json json;
+	return !jsonLine.empty() && Json::Parse(jsonLine, json)
+		&& ParseMediaJson(json, entries, listTitle);
 }
 
 

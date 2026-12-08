@@ -9,15 +9,16 @@
 #include <unistd.h>
 
 
-// stdout (and stderr, if wanted) on a pipe, stdin from /dev/null, its own group
+// stdout and stderr on a pipe, stdin from /dev/null, its own group
 static pid_t
-Spawn(const std::vector<std::string>& args, int* outFd, bool withStderr,
-	const std::string& workDir)
+Spawn(const std::vector<std::string>& args, int* outFd, const std::string& workDir)
 {
 	if (args.empty())
 		return -1;
+	// close-on-exec from the start: another window's thread may fork meanwhile,
+	// and a child holding our write end would keep us from ever seeing the end
 	int fds[2];
-	if (pipe(fds) != 0)
+	if (pipe2(fds, O_CLOEXEC) != 0)
 		return -1;
 	std::vector<char*> argv;
 	for (const std::string& a : args)
@@ -35,7 +36,7 @@ Spawn(const std::vector<std::string>& args, int* outFd, bool withStderr,
 		int null = open("/dev/null", O_RDWR);
 		dup2(null, STDIN_FILENO);
 		dup2(fds[1], STDOUT_FILENO);
-		dup2(withStderr ? fds[1] : null, STDERR_FILENO);
+		dup2(fds[1], STDERR_FILENO);   // dup2 clears close-on-exec on the copies
 		close(fds[0]);
 		close(fds[1]);
 		if (!workDir.empty() && chdir(workDir.c_str()) != 0)
@@ -47,7 +48,6 @@ Spawn(const std::vector<std::string>& args, int* outFd, bool withStderr,
 	}
 	setpgid(pid, pid);
 	close(fds[1]);
-	fcntl(fds[0], F_SETFD, FD_CLOEXEC);
 	*outFd = fds[0];
 	return pid;
 }
@@ -68,7 +68,7 @@ Process::Start(const std::vector<std::string>& args, LineHandler onLine, ExitHan
 	if (fRunning || fReader.joinable())
 		return false;
 	int fd;
-	fPid = Spawn(args, &fd, true, workDir);
+	fPid = Spawn(args, &fd, workDir);
 	if (fPid < 0) {
 		if (onExit)
 			onExit(-1);
@@ -117,26 +117,6 @@ Process::_Read(int fd, LineHandler onLine, ExitHandler onExit)
 	fRunning = false;
 	if (onExit)
 		onExit(WIFEXITED(status) ? WEXITSTATUS(status) : -1);
-}
-
-
-int
-Process::Run(const std::vector<std::string>& args, std::string& output)
-{
-	int fd;
-	pid_t pid = Spawn(args, &fd, false, "");
-	if (pid < 0)
-		return -1;
-	char buffer[8192];
-	ssize_t n;
-	while ((n = read(fd, buffer, sizeof(buffer))) > 0 || (n < 0 && errno == EINTR))
-		if (n > 0)
-			output.append(buffer, n);
-	close(fd);
-	int status = 0;
-	while (waitpid(pid, &status, 0) < 0 && errno == EINTR)
-		;
-	return WIFEXITED(status) ? WEXITSTATUS(status) : -1;
 }
 
 
