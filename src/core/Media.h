@@ -1,0 +1,57 @@
+// Copyright 2026, the Power Tube contributors.
+// SPDX-License-Identifier: MIT
+//
+// What yt-dlp tells us about a link (its -J output): one video with its formats, or a
+// playlist, channel or search with its entries. No Haiku headers.
+#pragma once
+
+#include "Json.h"
+
+#include <string>
+#include <vector>
+
+struct MediaFormat {
+	std::string id;            // format_id, for -f
+	std::string ext;           // container: webm, mp4, m4a...
+	std::string vcodec;        // "" for audio only
+	std::string acodec;        // "" for video only
+	std::string note;          // format_note: "1080p", "medium"...
+	int height = 0;
+	double fps = 0;
+	double bitrate = 0;        // kbit/s (abr for audio, tbr otherwise)
+	long long size = 0;        // bytes, exact or approximate; 0 = unknown
+
+	bool HasVideo() const { return !vcodec.empty(); }
+	bool HasAudio() const { return !acodec.empty(); }
+	// "1080p  VP9  4.9 MB", "Opus 129 kbit/s  3.0 MB"
+	std::string Label() const;
+};
+
+struct MediaInfo {
+	std::string id;
+	std::string url;           // the page to download from
+	std::string title;
+	std::string uploader;
+	std::string thumbnail;     // a small picture's address, "" if none
+	std::string extractor;     // "Youtube", "Vimeo"...
+	double duration = 0;       // seconds, 0 = unknown or live
+	std::string uploadDate;    // YYYYMMDD
+	std::vector<MediaFormat> formats;   // empty for flat playlist entries
+	std::vector<std::string> subtitles; // language codes with subtitles
+	bool hasChapters = false;
+	bool isLive = false;
+};
+
+// A video gives one entry; a playlist, channel or search gives its entries and
+// sets listTitle. False if the JSON doesn't look like yt-dlp's.
+bool ParseMediaJson(const Json& json, std::vector<MediaInfo>& entries,
+	std::string& listTitle);
+
+// Formats with video, best first, and formats with only audio, best first
+std::vector<MediaFormat> VideoFormats(const std::vector<MediaFormat>& formats);
+std::vector<MediaFormat> AudioFormats(const std::vector<MediaFormat>& formats);
+
+std::string DurationString(double seconds);   // "3:13", "1:02:03", "" for 0
+std::string SizeString(long long bytes);      // "4.9 MB", "813 kB", "" for 0
+std::string CodecName(const std::string& codec);   // "avc1.640028" -> "AVC", "opus" -> "Opus"
+std::string DateString(const std::string& yyyymmdd);   // "2023-04-21"

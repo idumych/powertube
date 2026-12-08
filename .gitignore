@@ -1,0 +1,9 @@
+/PowerTube
+obj/
+dist/
+*.deb
+*.hpkg
+*.AppImage
+.cosmoe/
+.haiku-headers/
+.vos-sdk/
