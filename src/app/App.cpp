@@ -15,6 +15,7 @@
 #include <Path.h>
 #include <String.h>
 
+#include <cstdio>
 #include <cstring>
 
 #undef B_TRANSLATION_CONTEXT
@@ -122,8 +123,22 @@ App::MessageReceived(BMessage* message)
 
 
 int
-main()
+main(int argc, char** argv)
 {
+	// answered here, so they never reach a running PowerTube as a search
+	for (int i = 1; i < argc; i++) {
+		if (strcmp(argv[i], "--help") == 0 || strcmp(argv[i], "-h") == 0) {
+			printf("Usage: powertube [LINK | SEARCH WORDS]\n"
+				"Opens PowerTube (or the running one) and looks up the link or the search.\n"
+				"  -h, --help     show this and quit\n"
+				"      --version  show the version and quit\n");
+			return 0;
+		}
+		if (strcmp(argv[i], "--version") == 0) {
+			printf("PowerTube 0.1.0\n");
+			return 0;
+		}
+	}
 	App app;
 	app.Run();
 	return 0;

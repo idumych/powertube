@@ -6,6 +6,19 @@ Renku OS and Haiku. It is modelled on [YTDLnis](https://github.com/deniscerri/yt
 the yt-dlp downloader for Android, but written from scratch against the Haiku API.
 It shares no code with YTDLnis.
 
+![Search results](screenshots/results.png)
+
+| Download options | Queue |
+|---|---|
+| ![The download window](screenshots/download.png) | ![Two downloads in the queue](screenshots/queue.png) |
+
+| History | Settings |
+|---|---|
+| ![The history](screenshots/history.png) | ![The Downloads settings](screenshots/settings.png) |
+
+Screenshots: PowerTube on Power Renku 8 (Renku OS x86_64). The videos shown are
+the Blender Studio's open movies (CC BY).
+
 ## What it does
 
 - **Look up** a link or type a search (YouTube, or yt-dlp's own prefixes like
@@ -39,10 +52,17 @@ It shares no code with YTDLnis.
   - the JavaScript engine yt-dlp uses for YouTube;
   - a cookies file, a speed limit, and more yt-dlp options.
 
-## Needs
+## Installing
 
-yt-dlp, QuickJS and ffmpeg from HaikuPorts. The package pulls them in:
-`yt_dlp`, `quickjs_ng`, `ffmpeg6_tools`.
+    pkgman install ./powertube-0.1.0-1-x86_64.hpkg
+
+pkgman also installs yt-dlp, QuickJS and ffmpeg from HaikuPorts (`yt_dlp`,
+`quickjs_ng`, `ffmpeg6_tools`, with Python 3.14). Together they need about 200 MB of
+disk. PowerTube appears in the Deskbar's Applications menu, and the command is
+`powertube [LINK | SEARCH WORDS]`.
+
+On a system with the PowerSnitch firewall (Power Renku), PowerSnitch asks once
+whether `python3.14` (yt-dlp) and `curl` (the pictures) may connect.
 
 ## Building
 
@@ -60,12 +80,12 @@ against real yt-dlp output in `tests/fixtures`. `src/app` holds the Haiku window
 
 | Part | State |
 |---|---|
-| Look up links, searches, playlists and channels (711 videos) | works (Haiku R1/beta6, QEMU) |
+| Look up links, searches, playlists and channels (711 videos) | works (Haiku R1/beta6 and Renku OS x86_64, QEMU) |
 | Video, audio, formats, rename, tags, cover | works |
 | Command downloads, command templates window | works |
 | Queue: progress, cancel, retry (resumes), schedule, start now | works |
 | History, Tracker, Trash, log, terminal, settings, About | works |
-| Renku OS x86_64 | not run yet (same package) |
+| Renku OS x86_64 (Power Renku 8, hrev60107) | installed with its dependencies; searches, video and MP3 downloads, queue, history and settings tried |
 | Renku arm64, Linux (Cosmoe), V\OS | not built yet |
 
 ## Notes
