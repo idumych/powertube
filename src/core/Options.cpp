@@ -75,11 +75,16 @@ DownloadOptions::FromJson(const Json& j)
 static void
 AddToolArgs(std::vector<std::string>& args, const ToolSettings& tool)
 {
+	std::string quickjs = tool.quickjsPath.empty() ? "quickjs" : "quickjs:" + tool.quickjsPath;
 	if (tool.jsRuntime == "auto") {
-		for (const char* runtime : {"quickjs", "node", "deno", "bun"}) {
+		for (const std::string& runtime : {quickjs, std::string("node"), std::string("deno"),
+				std::string("bun")}) {
 			args.push_back("--js-runtimes");
 			args.push_back(runtime);
 		}
+	} else if (tool.jsRuntime == "quickjs") {
+		args.push_back("--js-runtimes");
+		args.push_back(quickjs);
 	} else if (!tool.jsRuntime.empty()) {
 		args.push_back("--js-runtimes");
 		args.push_back(tool.jsRuntime);

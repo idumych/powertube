@@ -77,6 +77,23 @@ BundledPath()
 }
 
 
+std::string
+BundledQuickJs()
+{
+	static std::string path = [] {
+		app_info info;
+		BEntry app;
+		BPath folder;
+		if (be_app == NULL || be_app->GetAppInfo(&info) != B_OK || app.SetTo(&info.ref) != B_OK
+			|| BPath(&app).GetParent(&folder) != B_OK)
+			return std::string();
+		folder.Append("qjs");
+		return BEntry(folder.Path()).Exists() ? std::string(folder.Path()) : std::string();
+	}();
+	return path;
+}
+
+
 static std::vector<std::string>
 BundledCommand(const std::string& path)
 {

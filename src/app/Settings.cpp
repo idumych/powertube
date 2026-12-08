@@ -106,6 +106,7 @@ AppSettings::Tool() const
 {
 	ToolSettings result = tool;
 	result.command = YtDlpCommand();
+	result.quickjsPath = BundledQuickJs();
 	return result;
 }
 

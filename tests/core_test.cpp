@@ -331,6 +331,10 @@ TestDownloadArgs()
 	CHECK_EQ(args[1], std::string("/apps/PowerTube/yt-dlp"));
 	CHECK_EQ(After(args, "--js-runtimes"), std::string("node"));
 	CHECK_EQ(InfoArgs("x", bundled)[1], std::string("/apps/PowerTube/yt-dlp"));
+	bundled.quickjsPath = "/apps/PowerTube/qjs";
+	bundled.jsRuntime = "auto";
+	CHECK_EQ(After(InfoArgs("x", bundled), "--js-runtimes"),
+		std::string("quickjs:/apps/PowerTube/qjs"));
 
 	auto info = InfoArgs("ytsearch5:x", ToolSettings());
 	CHECK(Contains(info, "-J"));

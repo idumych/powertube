@@ -47,6 +47,7 @@ struct ToolSettings {
 	std::string jsRuntime = "auto";      // --js-runtimes: "auto" = whichever of
 	                                     // QuickJS, Node.js, Deno, Bun is installed;
 	                                     // "" = yt-dlp's default (Deno only)
+	std::string quickjsPath;             // a qjs PowerTube brings (Renku arm64); "" = none
 	std::string cookiesFile;
 	std::string rateLimit;               // "2M"; "" = no limit
 	std::string extraArgs;               // added to every download

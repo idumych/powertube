@@ -15,6 +15,7 @@
 // The choice, for every yt-dlp run (any thread)
 std::vector<std::string> YtDlpCommand();
 std::string YtDlpDescription();   // "yt-dlp 2026.12.06 (PowerTube's own)"
+std::string BundledQuickJs();     // the qjs next to the app (Renku arm64), or ""
 
 class YtDlpChooser {
 public:
