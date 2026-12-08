@@ -10,7 +10,9 @@
 #include <Path.h>
 #include <Roster.h>
 
+#include <climits>
 #include <mutex>
+#include <unistd.h>
 
 #undef B_TRANSLATION_CONTEXT
 #define B_TRANSLATION_CONTEXT "YtDlp"
@@ -46,18 +48,32 @@ YtDlpDescription()
 }
 
 
-// "<the app's folder>/yt-dlp", if the package put one there
+// Where the packages put it: next to the app (Haiku: apps/PowerTube/, the AppImage:
+// usr/bin/), or /usr/share/powertube on VitruvianOS, whose .deb keeps the app at
+// /system/apps/PowerTube. "" if there's none (a build run from its folder).
 static std::string
 BundledPath()
 {
+	std::vector<std::string> candidates;
 	app_info info;
 	BEntry app;
 	BPath folder;
-	if (be_app == NULL || be_app->GetAppInfo(&info) != B_OK
-		|| app.SetTo(&info.ref) != B_OK || BPath(&app).GetParent(&folder) != B_OK)
-		return "";
-	folder.Append("yt-dlp");
-	return BEntry(folder.Path()).Exists() ? folder.Path() : "";
+	if (be_app != NULL && be_app->GetAppInfo(&info) == B_OK && app.SetTo(&info.ref) == B_OK
+		&& BPath(&app).GetParent(&folder) == B_OK)
+		candidates.push_back(std::string(folder.Path()) + "/yt-dlp");
+#ifndef __HAIKU__
+	char exe[PATH_MAX];
+	ssize_t length = readlink("/proc/self/exe", exe, sizeof(exe) - 1);
+	if (length > 0) {
+		std::string self(exe, length);
+		candidates.push_back(self.substr(0, self.rfind('/')) + "/yt-dlp");
+	}
+	candidates.push_back("/usr/share/powertube/yt-dlp");
+#endif
+	for (const std::string& path : candidates)
+		if (BEntry(path.c_str()).Exists())
+			return path;
+	return "";
 }
 
 

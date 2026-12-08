@@ -40,7 +40,7 @@ RSRC_DEPS := res/icon.rdef
 
 # Header dirs for V\OS builds only, e.g. src/vos with a copy of V\OS's private
 # AboutWindow.h (references/vitruvianos.md § About window). V\OS builds define APP_VOS.
-VOS_INCLUDES :=
+VOS_INCLUDES := src/vos
 
 override CXXFLAGS += $(addprefix -I,$(INCLUDES))
 

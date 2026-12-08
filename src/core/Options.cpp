@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 
@@ -408,6 +409,28 @@ JoinArgs(const std::vector<std::string>& args)
 		line += '\'';
 	}
 	return line;
+}
+
+
+std::string
+TrashInfo(const std::string& originalPath, time_t when)
+{
+	// Path= is URL-encoded except for the unreserved characters and "/"
+	std::string path;
+	for (unsigned char c : originalPath) {
+		if (isalnum(c) || strchr("-_.~/", c) != NULL)
+			path += (char)c;
+		else {
+			char hex[4];
+			snprintf(hex, sizeof(hex), "%%%02X", c);
+			path += hex;
+		}
+	}
+	char date[32];
+	struct tm local;
+	localtime_r(&when, &local);
+	strftime(date, sizeof(date), "%Y-%m-%dT%H:%M:%S", &local);
+	return "[Trash Info]\nPath=" + path + "\nDeletionDate=" + date + "\n";
 }
 
 

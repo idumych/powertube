@@ -6,6 +6,7 @@
 
 #include "Json.h"
 
+#include <ctime>
 #include <string>
 #include <vector>
 
@@ -75,5 +76,9 @@ std::string SearchTarget(const std::string& text, int count = 25);
 std::vector<std::string> SplitArgs(const std::string& line);
 // The reverse, for showing a command: quotes only where needed
 std::string JoinArgs(const std::vector<std::string>& args);
+// A freedesktop Trash record (Linux, VitruvianOS): the contents of
+// info/<name>.trashinfo for a file moved to files/<name>
+std::string TrashInfo(const std::string& originalPath, time_t when);
+
 // "1:02:03", "62:03", "3723" -> seconds; -1 if it's not a time
 double ParseTime(const std::string& text);

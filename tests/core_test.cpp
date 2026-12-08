@@ -230,6 +230,11 @@ TestArgs()
 		std::string("yt-dlp -f 'bv*+ba' 'it'\\''s'"));
 	CHECK(SplitArgs(JoinArgs({"a b", "it's", "x"})) == std::vector<std::string>({"a b", "it's", "x"}));
 
+	std::string info = TrashInfo("/home/u/Videos/Zoo test 100%.webm", 0);
+	CHECK(info.compare(0, 13, "[Trash Info]\n") == 0);
+	CHECK(info.find("\nPath=/home/u/Videos/Zoo%20test%20100%25.webm\n") != std::string::npos);
+	CHECK(info.find("\nDeletionDate=19") != std::string::npos);
+
 	CHECK_EQ(ParseTime("1:02:03"), 3723.0);
 	CHECK_EQ(ParseTime("62:03"), 3723.0);
 	CHECK_EQ(ParseTime("90"), 90.0);

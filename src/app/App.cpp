@@ -5,7 +5,7 @@
 #include "MainWindow.h"
 #include "Messages.h"
 
-#ifdef __HAIKU__
+#if defined(__HAIKU__) || defined(APP_VOS)
 #include <AboutWindow.h>
 #else
 #include <Alert.h>
@@ -90,8 +90,8 @@ App::AboutRequested()
 {
 	const char* description = B_TRANSLATE("Downloads videos and music from YouTube and "
 		"the many other sites yt-dlp knows.");
-#ifdef __HAIKU__
-	// R1/beta6 has BAboutWindow in its private headers (the Makefile adds them)
+#if defined(__HAIKU__) || defined(APP_VOS)
+	// R1/beta6 and V\OS have BAboutWindow in their private headers (the Makefile adds them)
 	BAboutWindow* about = new BAboutWindow(APP_TITLE, APP_SIGNATURE);
 	about->AddDescription(description);
 	// not AddCopyright(): it adds "All Rights Reserved", wrong for an MIT app

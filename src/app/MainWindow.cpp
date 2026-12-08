@@ -15,6 +15,7 @@
 #include <Clipboard.h>
 #include <Directory.h>
 #include <Entry.h>
+#include <File.h>
 #include <FindDirectory.h>
 #include <LayoutBuilder.h>
 #include <ListView.h>
@@ -165,7 +166,11 @@ ShowInTracker(const std::string& path)
 	node_ref node;
 	if (entry.GetNodeRef(&node) == B_OK)
 		message.AddData("nodeRefToSelect", B_RAW_TYPE, &node, sizeof(node));
-	BMessenger("application/x-vnd.Be-TRAK").SendMessage(&message);
+	BMessenger tracker("application/x-vnd.Be-TRAK");
+	if (tracker.IsValid())
+		tracker.SendMessage(&message);
+	else
+		be_roster->Launch(&dirRef);   // Linux: Hokku opens the folder with xdg-open
 }
 
 
@@ -183,11 +188,24 @@ MoveToTrash(const std::string& path)
 		name = BPath(path.c_str()).Leaf();
 		name << " " << i;
 	}
+#ifdef __HAIKU__
 	{
 		BNode node(&entry);
 		BString original(path.c_str());
 		node.WriteAttrString("_trk/original_path", &original);
 	}
+#else
+	// Linux and V\OS: find_directory gives the freedesktop .../Trash/files, whose
+	// sibling info/ holds where each file came from
+	BPath info(trashPath);
+	info.GetParent(&info);
+	info.Append("info");
+	create_directory(info.Path(), 0700);
+	info.Append((BString(name) << ".trashinfo").String());
+	BFile record(info.Path(), B_WRITE_ONLY | B_CREATE_FILE | B_ERASE_FILE);
+	std::string text = TrashInfo(path, time(NULL));
+	record.Write(text.data(), text.size());
+#endif
 	return entry.MoveTo(&trash, name.String()) == B_OK;
 }
 
