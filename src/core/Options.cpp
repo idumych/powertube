@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 #include "Options.h"
 
+#include <algorithm>
 #include <cctype>
 #include <cstdlib>
 #include <cstring>
@@ -73,7 +74,12 @@ DownloadOptions::FromJson(const Json& j)
 static void
 AddToolArgs(std::vector<std::string>& args, const ToolSettings& tool)
 {
-	if (!tool.jsRuntime.empty()) {
+	if (tool.jsRuntime == "auto") {
+		for (const char* runtime : {"quickjs", "node", "deno", "bun"}) {
+			args.push_back("--js-runtimes");
+			args.push_back(runtime);
+		}
+	} else if (!tool.jsRuntime.empty()) {
 		args.push_back("--js-runtimes");
 		args.push_back(tool.jsRuntime);
 	}
@@ -136,10 +142,11 @@ VideoSelector(const DownloadOptions& o)
 std::vector<std::string>
 DownloadArgs(const DownloadOptions& o, const std::string& url, const ToolSettings& tool)
 {
-	std::vector<std::string> args = {tool.program, "--newline", "--progress",
+	std::vector<std::string> args = tool.command;
+	args.insert(args.end(), {"--newline", "--progress",
 		"--no-quiet", "--color", "never", "--progress-template",
 		std::string("download:") + kProgressPrefix + "%(progress)j",
-		"--print", std::string("after_move:") + kDonePrefix + "%(filepath)s"};
+		"--print", std::string("after_move:") + kDonePrefix + "%(filepath)s"});
 	AddToolArgs(args, tool);
 	if (!o.outputDir.empty()) {
 		args.push_back("-P");
@@ -233,12 +240,57 @@ DownloadArgs(const DownloadOptions& o, const std::string& url, const ToolSetting
 std::vector<std::string>
 InfoArgs(const std::string& target, const ToolSettings& tool)
 {
-	std::vector<std::string> args = {tool.program, "-J", "--flat-playlist", "--no-warnings",
-		"--color", "never"};
+	std::vector<std::string> args = tool.command;
+	args.insert(args.end(), {"-J", "--flat-playlist", "--no-warnings", "--color", "never"});
 	AddToolArgs(args, tool);
 	args.push_back("--");
 	args.push_back(target);
 	return args;
+}
+
+
+static std::vector<long>
+VersionParts(const std::string& version)
+{
+	std::vector<long> parts;
+	size_t start = 0;
+	while (start < version.size()) {
+		size_t dot = version.find('.', start);
+		parts.push_back(strtol(version.substr(start, dot - start).c_str(), NULL, 10));
+		if (dot == std::string::npos)
+			break;
+		start = dot + 1;
+	}
+	return parts;
+}
+
+
+int
+CompareVersions(const std::string& a, const std::string& b)
+{
+	std::vector<long> pa = VersionParts(a), pb = VersionParts(b);
+	for (size_t i = 0; i < std::max(pa.size(), pb.size()); i++) {
+		long x = i < pa.size() ? pa[i] : -1;
+		long y = i < pb.size() ? pb[i] : -1;
+		if (x != y)
+			return x < y ? -1 : 1;
+	}
+	return 0;
+}
+
+
+std::string
+ParseVersion(const std::string& output)
+{
+	std::string line = output.substr(0, output.find('\n'));
+	while (!line.empty() && (line.back() == '\r' || line.back() == ' '))
+		line.pop_back();
+	if (line.empty() || !isdigit((unsigned char)line[0]))
+		return "";
+	for (char c : line)
+		if (!isdigit((unsigned char)c) && c != '.')
+			return "";
+	return line;
 }
 
 

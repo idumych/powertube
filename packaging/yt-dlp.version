@@ -1,0 +1,5 @@
+# The yt-dlp release PowerTube bundles (the zipapp "yt-dlp" from
+# https://github.com/yt-dlp/yt-dlp/releases), with its SHA-256 from that release's
+# SHA2-256SUMS. tools/update-yt-dlp.sh moves it to the newest release.
+YTDLP_VERSION=2026.12.06
+YTDLP_SHA256=72dc239eb5d7706361f166198753981d5353ef2d44672d0a5034a57ce595b26d

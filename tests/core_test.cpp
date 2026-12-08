@@ -241,6 +241,23 @@ TestArgs()
 
 
 static void
+TestVersions()
+{
+	CHECK(CompareVersions("2026.12.06", "2026.11.30") > 0);
+	CHECK(CompareVersions("2026.12.06", "2026.12.6") == 0);    // HaikuPorts drops the 0
+	CHECK(CompareVersions("2026.12.06", "2026.12.06.231512") < 0);   // a nightly is newer
+	CHECK(CompareVersions("2025.12.31", "2026.01.01") < 0);
+	CHECK(CompareVersions("", "2020.01.01") < 0);
+	CHECK(CompareVersions("", "") == 0);
+	CHECK_EQ(ParseVersion("2026.12.06\n"), std::string("2026.12.06"));
+	CHECK_EQ(ParseVersion("2026.12.06.231512\r\n"), std::string("2026.12.06.231512"));
+	CHECK_EQ(ParseVersion("Traceback (most recent call last):\n"), std::string(""));
+	CHECK_EQ(ParseVersion("sh: yt-dlp: not found"), std::string(""));
+	CHECK_EQ(ParseVersion(""), std::string(""));
+}
+
+
+static void
 TestDownloadArgs()
 {
 	ToolSettings tool;
@@ -253,13 +270,14 @@ TestDownloadArgs()
 	video.cutStart = "1:00";
 	auto args = DownloadArgs(video, "-weird-url", tool);
 	CHECK_EQ(args[0], std::string("yt-dlp"));
+	CHECK_EQ(After(args, "--js-runtimes"), std::string("quickjs"));   // the first of four
+	CHECK_EQ(std::count(args.begin(), args.end(), std::string("--js-runtimes")), 4L);
 	CHECK_EQ(After(args, "-P"), std::string("/boot/home/Videos"));
 	CHECK_EQ(After(args, "-f"), std::string("bv*[height<=720]+ba/b[height<=720]/bv*+ba/b"));
 	CHECK_EQ(After(args, "--merge-output-format"), std::string("mp4"));
 	CHECK_EQ(After(args, "--sub-langs"), std::string("en.*"));
 	CHECK_EQ(After(args, "--sponsorblock-remove"), std::string("sponsor,selfpromo"));
 	CHECK_EQ(After(args, "--download-sections"), std::string("*1:00-inf"));
-	CHECK_EQ(After(args, "--js-runtimes"), std::string("quickjs"));
 	CHECK(Contains(args, "--embed-chapters"));
 	CHECK(!Contains(args, "-x"));
 	// the link can't be taken for an option
@@ -299,6 +317,15 @@ TestDownloadArgs()
 	CHECK(!Contains(args, "--js-runtimes"));
 	CHECK_EQ(After(args, "--cookies"), std::string("/boot/home/cookies.txt"));
 	CHECK(Contains(args, "--no-mtime"));
+
+	ToolSettings bundled;
+	bundled.command = {"python3", "/apps/PowerTube/yt-dlp"};
+	bundled.jsRuntime = "node";
+	args = DownloadArgs(DownloadOptions(), "u", bundled);
+	CHECK_EQ(args[0], std::string("python3"));
+	CHECK_EQ(args[1], std::string("/apps/PowerTube/yt-dlp"));
+	CHECK_EQ(After(args, "--js-runtimes"), std::string("node"));
+	CHECK_EQ(InfoArgs("x", bundled)[1], std::string("/apps/PowerTube/yt-dlp"));
 
 	auto info = InfoArgs("ytsearch5:x", ToolSettings());
 	CHECK(Contains(info, "-J"));
@@ -457,7 +484,7 @@ TestFinish()
 
 	Download missing;
 	FinishDownload(missing, 127, false, 100);
-	CHECK(missing.error.find("pkgman install yt_dlp") != std::string::npos);
+	CHECK(missing.error.find("Python 3") != std::string::npos);
 
 	Download withError;
 	withError.error = "Video unavailable";
@@ -552,6 +579,7 @@ main()
 	TestFormatting();
 	TestTargets();
 	TestArgs();
+	TestVersions();
 	TestDownloadArgs();
 	TestOutputLines();
 	TestQueue();

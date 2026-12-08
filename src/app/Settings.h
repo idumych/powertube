@@ -26,9 +26,7 @@ struct AppSettings {
 	bool watchClipboard = true;
 	int32 searchCount = 25;
 	// yt-dlp
-	ToolSettings tool;
-	bool remoteSolver = true;       // --remote-components ejs:github: HaikuPorts'
-	                                // yt_dlp_ejs lags behind yt-dlp
+	ToolSettings tool;              // command is filled in by Tool()
 	// windows
 	BRect frame;                    // invalid = first run, centre it
 	int32 tab = 0;

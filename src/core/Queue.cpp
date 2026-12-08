@@ -345,7 +345,7 @@ FinishDownload(Download& d, int status, bool stopped, time_t now)
 		d.state = kStateFailed;
 		if (d.error.empty()) {
 			d.error = status == 127
-				? "yt-dlp isn't installed (pkgman install yt_dlp)"
+				? "yt-dlp couldn't be started (is Python 3 installed?)"
 				: "yt-dlp stopped with status " + std::to_string(status);
 		}
 	}

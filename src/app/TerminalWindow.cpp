@@ -129,7 +129,7 @@ TerminalWindow::_Run()
 	}
 	std::vector<std::string> args = SplitArgs(fArgs->Text());
 	ToolSettings tool = fSettings.Tool();
-	args.insert(args.begin(), tool.program);
+	args.insert(args.begin(), tool.command.begin(), tool.command.end());
 	_Append("$ " + JoinArgs(args) + "\n");
 	create_directory(fSettings.commandFolder, 0755);
 	fJob = std::make_unique<Job>();
@@ -151,7 +151,7 @@ TerminalWindow::_Finished()
 	if (fJob->Stopped())
 		end = B_TRANSLATE("(stopped)");
 	else if (status == 127)
-		end = B_TRANSLATE("(yt-dlp isn't installed: pkgman install yt_dlp)");
+		end = B_TRANSLATE("(yt-dlp couldn't be started: is Python 3 installed?)");
 	else
 		end.SetToFormat(B_TRANSLATE("(finished with status %d)"), status);
 	_Append(std::string(end.String()) + "\n\n");

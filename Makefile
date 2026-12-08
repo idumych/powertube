@@ -31,7 +31,10 @@ SRCS     := $(wildcard src/app/*.cpp) $(CORE_SRCS)
 INCLUDES := src/core src/app
 # Libraries beyond the Haiku API (same on every platform), e.g. -lsqlite3 -lcrypto.
 # An app that uses B_TRANSLATE needs -llocalestub (Haiku and Hokku both ship it).
-APP_LIBS := -llocalestub
+# Hokku's Arch package ships a broken liblocalestub.a (slim LTO objects): there,
+# pass the object of hokku/src/kits/locale/CatalogStub.cpp as LOCALESTUB.
+LOCALESTUB ?= -llocalestub
+APP_LIBS := $(LOCALESTUB)
 # Files the .rdef imports (icons, PNG resources), so changing one rebuilds
 RSRC_DEPS := res/icon.rdef
 

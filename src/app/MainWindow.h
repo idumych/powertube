@@ -7,6 +7,7 @@
 #include "Settings.h"
 #include "Templates.h"
 #include "Thumbnails.h"
+#include "YtDlp.h"
 
 #include <Window.h>
 
@@ -61,6 +62,8 @@ private:
 	std::unique_ptr<ThumbnailCache> fThumbnails;
 	std::unique_ptr<DownloadManager> fDownloads;
 	std::unique_ptr<Job> fLookup;
+	YtDlpChooser fYtDlp;
+	bool fYtDlpReady = false;     // downloads wait until it's known which yt-dlp runs
 	BString fLookupText;
 	BString fLastClip;
 	BMessageRunner* fPoll;

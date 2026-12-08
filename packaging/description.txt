@@ -2,4 +2,4 @@ PowerTube downloads videos and music from YouTube and the many other sites yt-dl
 
 It can embed subtitles, chapters and covers, cut out sponsored parts with SponsorBlock, download only a part of a video, split by chapters, and start downloads at a given time. Downloads wait in a queue and run a few at a time; finished ones go into a history you can open, show in Tracker, download again or move to the Trash. Command templates and a terminal run yt-dlp with any options.
 
-PowerTube is a native Haiku app modelled on YTDLnis, the yt-dlp downloader for Android. It runs yt-dlp, QuickJS and ffmpeg from HaikuPorts.
+PowerTube is a native Haiku app modelled on YTDLnis, the yt-dlp downloader for Android. It brings the newest yt-dlp release with it, and uses an installed yt-dlp instead when that one is newer. Python, QuickJS and ffmpeg come from HaikuPorts.

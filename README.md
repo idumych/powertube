@@ -56,9 +56,15 @@ the Blender Studio's open movies (CC BY).
 
     pkgman install ./powertube-0.1.0-1-x86_64.hpkg
 
-pkgman also installs yt-dlp, QuickJS and ffmpeg from HaikuPorts (`yt_dlp`,
-`quickjs_ng`, `ffmpeg6_tools`, with Python 3.14). Together they need about 200 MB of
-disk. PowerTube appears in the Deskbar's Applications menu, and the command is
+PowerTube brings its own yt-dlp: the newest release at the time of the build, from
+[yt-dlp's releases](https://github.com/yt-dlp/yt-dlp/releases), in
+`/boot/system/apps/PowerTube/yt-dlp`. At launch it also asks an installed yt-dlp
+(HaikuPorts' `yt_dlp`, or one on the PATH) for its version, and uses that one
+instead if it is newer. Settings → yt-dlp shows which one runs.
+
+pkgman also installs Python 3, QuickJS and ffmpeg from HaikuPorts (`python3.14`,
+`quickjs_ng`, `ffmpeg6_tools`). Together they need about 200 MB of disk. PowerTube
+appears in the Deskbar's Applications menu, and the command is
 `powertube [LINK | SEARCH WORDS]`.
 
 On a system with the PowerSnitch firewall (Power Renku), PowerSnitch asks once
@@ -70,7 +76,7 @@ On Haiku R1/beta6 or Renku OS, with `haiku_devel`:
 
     make            # ./PowerTube
     make test       # the core's tests (any OS, no Haiku API)
-    make hpkg       # powertube-0.1.0-1-x86_64.hpkg
+    make hpkg       # powertube-0.1.0-1-x86_64.hpkg, with yt-dlp fetched and checked
 
 `src/core` is portable C++. It turns options into yt-dlp commands and reads
 yt-dlp's JSON, progress lines and errors. `tests/core_test.cpp` checks this core
@@ -90,15 +96,15 @@ against real yt-dlp output in `tests/fixtures`. `src/app` holds the Haiku window
 
 ## Notes
 
-- **YouTube's challenge solver:** HaikuPorts' `yt_dlp_ejs` (0.8.0) is older than
-  the one yt-dlp 2026.12.06 wants (0.9.0). Without the current solver, yt-dlp warns
-  "n challenge solving failed", and some YouTube formats may be missing.
-  - PowerTube therefore passes `--remote-components ejs:github` by default. yt-dlp
-    then fetches the current solver from yt-dlp's GitHub releases once, keeps it in
-    `~/.cache/yt-dlp`, and runs it in QuickJS.
-  - Settings → yt-dlp can switch this off, and then the packaged solver is used.
-  - yt-dlp still prints two harmless warnings saying it skipped the old 0.8.0
-    scripts.
+- **YouTube's challenge solver:** YouTube's pages need a JavaScript "challenge" solved
+  before every format can be downloaded. The yt-dlp that PowerTube brings includes the
+  current solver, and runs it in whichever JavaScript engine is installed: QuickJS
+  (installed with PowerTube on Haiku), Node.js, Deno or Bun. Settings → yt-dlp can
+  name one engine.
+- **Updating yt-dlp:** `tools/update-yt-dlp.sh` points the build at yt-dlp's newest
+  release (`packaging/yt-dlp.version`, with its SHA-256). Between PowerTube releases,
+  installing a newer yt-dlp (`pkgman update yt_dlp`) is enough: PowerTube uses it when
+  it is newer than its own.
 - **Removing downloads:** removing a download that didn't finish (cancelled or
   failed) also deletes its partial files. Retry keeps them and carries on.
 - **Formats:** in the format list, a format delivered in pieces (HLS or DASH) is

@@ -50,7 +50,6 @@ private:
 	BTextControl* fSponsorCategories;
 	BTextControl* fFilename;
 	BMenuField* fRuntime;
-	BCheckBox* fRemoteSolver;
 	BTextControl* fCookies;
 	BTextControl* fRateLimit;
 	BTextControl* fExtraArgs;

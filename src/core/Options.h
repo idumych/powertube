@@ -41,8 +41,11 @@ struct DownloadOptions {
 
 // For every yt-dlp run, from the settings
 struct ToolSettings {
-	std::string program = "yt-dlp";
-	std::string jsRuntime = "quickjs";   // --js-runtimes; "" = yt-dlp's default
+	// how to run yt-dlp: the bundled zipapp is {"python3", "<dir>/yt-dlp"}
+	std::vector<std::string> command = {"yt-dlp"};
+	std::string jsRuntime = "auto";      // --js-runtimes: "auto" = whichever of
+	                                     // QuickJS, Node.js, Deno, Bun is installed;
+	                                     // "" = yt-dlp's default (Deno only)
 	std::string cookiesFile;
 	std::string rateLimit;               // "2M"; "" = no limit
 	std::string extraArgs;               // added to every download
@@ -57,6 +60,12 @@ std::vector<std::string> DownloadArgs(const DownloadOptions& options, const std:
 	const ToolSettings& tool);
 // What yt-dlp knows about a link or search (-J), playlists flat
 std::vector<std::string> InfoArgs(const std::string& target, const ToolSettings& tool);
+
+// yt-dlp's versions are dates, "2026.12.06", nightlies "2026.12.06.231512":
+// <0, 0, >0 as a is older, the same, newer than b. "" (unknown) is oldest.
+int CompareVersions(const std::string& a, const std::string& b);
+// The version from `yt-dlp --version`'s output; "" if it isn't one
+std::string ParseVersion(const std::string& output);
 
 // A link as it is; anything else becomes a search of up to `count` results
 bool LooksLikeUrl(const std::string& text);

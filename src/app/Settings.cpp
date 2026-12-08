@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: MIT
 #include "Settings.h"
 
+#include "YtDlp.h"
+
 #include <Directory.h>
 #include <File.h>
 #include <FindDirectory.h>
@@ -68,7 +70,6 @@ AppSettings::Archive(BMessage* into) const
 	into->AddString("cookiesFile", tool.cookiesFile.c_str());
 	into->AddString("rateLimit", tool.rateLimit.c_str());
 	into->AddString("extraArgs", tool.extraArgs.c_str());
-	into->AddBool("remoteSolver", remoteSolver);
 	into->AddRect("frame", frame);
 	into->AddInt32("tab", tab);
 }
@@ -95,7 +96,6 @@ AppSettings::Unarchive(const BMessage* from)
 	tool.cookiesFile = from->GetString("cookiesFile", "");
 	tool.rateLimit = from->GetString("rateLimit", "");
 	tool.extraArgs = from->GetString("extraArgs", "");
-	remoteSolver = from->GetBool("remoteSolver", remoteSolver);
 	frame = from->GetRect("frame", BRect());
 	tab = from->GetInt32("tab", 0);
 }
@@ -105,11 +105,7 @@ ToolSettings
 AppSettings::Tool() const
 {
 	ToolSettings result = tool;
-	if (remoteSolver) {
-		if (!result.extraArgs.empty())
-			result.extraArgs += " ";
-		result.extraArgs += "--remote-components ejs:github";
-	}
+	result.command = YtDlpCommand();
 	return result;
 }
 

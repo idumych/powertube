@@ -206,6 +206,7 @@ MainWindow::MainWindow()
 	fThumbnails = std::make_unique<ThumbnailCache>();
 	fDownloads = std::make_unique<DownloadManager>(fSettings);
 	fDownloads->Load();
+	fYtDlp.Start();
 
 	fInput = new BTextControl("input", NULL, "", new BMessage(kMsgGo));
 	fInput->TextView()->SetExplicitMinSize(BSize(be_plain_font->StringWidth("m") * 30,
@@ -515,7 +516,7 @@ MainWindow::_LookupDone()
 	}
 	BString label;
 	if (status == 127)
-		label = B_TRANSLATE("yt-dlp isn't installed. Install it with: pkgman install yt_dlp");
+		label = B_TRANSLATE("yt-dlp couldn't be started. Is Python 3 installed?");
 	else if (!error.empty())
 		label = error.c_str();
 	else
@@ -609,7 +610,8 @@ MainWindow::_AddDownloads(BMessage* message)
 	if (added == 0)
 		return;
 	fDownloads->Save();
-	fDownloads->Poll();   // starts them
+	if (fYtDlpReady)
+		fDownloads->Poll();   // starts them (else the next poll does)
 	_RefreshDownloads();
 	fTabs->Select(kTabQueue);
 }
@@ -804,7 +806,8 @@ MainWindow::_ActOnDownloads(uint32 what)
 				break;
 		}
 	}
-	fDownloads->Poll();
+	if (fYtDlpReady)
+		fDownloads->Poll();
 	_RefreshDownloads();
 }
 
@@ -928,9 +931,11 @@ MainWindow::MessageReceived(BMessage* message)
 			break;
 		}
 		case kMsgPoll: {
+			if (!fYtDlpReady)
+				fYtDlpReady = fYtDlp.Poll();
 			if (fLookup && fLookup->Done())
 				_LookupDone();
-			if (fDownloads->Poll())
+			if (fYtDlpReady && fDownloads->Poll())
 				_RefreshDownloads();
 			else if (fDownloads->ActiveCount() > 0)
 				fQueue->Invalidate();

@@ -4,6 +4,7 @@
 
 #include "MenuFields.h"
 #include "Messages.h"
+#include "YtDlp.h"
 
 #include <Box.h>
 #include <Button.h>
@@ -15,6 +16,7 @@
 #include <MenuItem.h>
 #include <Path.h>
 #include <PopUpMenu.h>
+#include <StringView.h>
 #include <TabView.h>
 #include <TextControl.h>
 
@@ -108,17 +110,14 @@ SettingsWindow::SettingsWindow(BMessenger target, const AppSettings& settings)
 	fFilename->SetToolTip(B_TRANSLATE("A yt-dlp output template, like "
 		"%(uploader)s - %(title)s.%(ext)s"));
 
-	const char* runtimeLabels[] = {"QuickJS", "Node.js", "Deno", "Bun",
-		B_TRANSLATE("yt-dlp's choice")};
-	const char* runtimes[] = {"quickjs", "node", "deno", "bun", ""};
+	const char* runtimeLabels[] = {B_TRANSLATE("Any installed"), "QuickJS", "Node.js", "Deno",
+		"Bun"};
+	const char* runtimes[] = {"auto", "quickjs", "node", "deno", "bun"};
 	fRuntime = MenuOf("runtime", B_TRANSLATE("JavaScript for YouTube:"), runtimeLabels,
 		runtimes, 5);
-	fRemoteSolver = Check("remoteSolver",
-		B_TRANSLATE("Let yt-dlp download YouTube's challenge solver from GitHub"));
-	fRemoteSolver->SetToolTip(B_TRANSLATE("HaikuPorts' yt_dlp_ejs package is older than "
-		"yt-dlp needs, so YouTube can give fewer formats. With this on, yt-dlp fetches the "
-		"current solver from its GitHub releases once, keeps it in ~/.cache/yt-dlp and runs "
-		"it in the JavaScript engine above."));
+	BStringView* inUse = new BStringView("inUse", YtDlpDescription().c_str());
+	inUse->SetToolTip(B_TRANSLATE("PowerTube brings its own yt-dlp, and uses an installed "
+		"one instead when that is newer."));
 	fCookies = Text("cookies", B_TRANSLATE("Cookies file:"));
 	fCookies->SetToolTip(B_TRANSLATE("A cookies.txt in Netscape format, for sites "
 		"that need you to be signed in"));
@@ -168,7 +167,7 @@ SettingsWindow::SettingsWindow(BMessenger target, const AppSettings& settings)
 		.AddGrid(B_USE_SMALL_SPACING, B_USE_SMALL_SPACING)
 			.AddMenuField(fRuntime, 0, 0)
 		.End()
-		.Add(fRemoteSolver)
+		.Add(inUse)
 		.AddGrid(B_USE_SMALL_SPACING, B_USE_SMALL_SPACING)
 			.AddTextControl(fCookies, 0, 0)
 			.Add(ChooseButton("cookies"), 2, 0)
@@ -237,7 +236,6 @@ SettingsWindow::_Show(const AppSettings& s)
 		: s.video.sponsorBlock.c_str());
 	fFilename->SetText(s.video.filename.c_str());
 	MarkChoice(fRuntime, s.tool.jsRuntime.c_str());
-	fRemoteSolver->SetValue(s.remoteSolver);
 	fCookies->SetText(s.tool.cookiesFile.c_str());
 	fRateLimit->SetText(s.tool.rateLimit.c_str());
 	fExtraArgs->SetText(s.tool.extraArgs.c_str());
@@ -270,7 +268,6 @@ SettingsWindow::_Collect()
 	s.video.filename = filename.empty() ? "%(title)s.%(ext)s" : filename;
 	s.audio.filename = s.video.filename;
 	s.tool.jsRuntime = ChoiceValue(fRuntime).String();
-	s.remoteSolver = fRemoteSolver->Value() == B_CONTROL_ON;
 	s.tool.cookiesFile = BString(fCookies->Text()).Trim().String();
 	s.tool.rateLimit = BString(fRateLimit->Text()).Trim().String();
 	s.tool.extraArgs = BString(fExtraArgs->Text()).Trim().String();

@@ -1,6 +1,7 @@
 #!/bin/sh
 # build-hpkg.sh — builds <cmd>-<version>-<revision>-<arch>.hpkg on Haiku.
-# Generic beos-app-platforms template: everything app-specific comes from haiku-app.env.
+# From the beos-app-platforms template, changed for PowerTube: the app lives in its own
+# folder, apps/PowerTube/, next to the yt-dlp release it brings (tools/fetch-yt-dlp.sh).
 #
 #   sh packaging/build-hpkg.sh        (from the project root, on Haiku R1/beta6)
 #
@@ -24,18 +25,23 @@ done
 make clean >/dev/null
 make LDFLAGS="${LDFLAGS:-} -s"
 [ -z "${TEST_CMD:-}" ] || sh -c "$TEST_CMD"
+sh tools/fetch-yt-dlp.sh obj/yt-dlp
+. packaging/yt-dlp.version
 
 # 2. Package tree, relative to the install location (/boot/system)
 PKG="$ROOT/obj/hpkg"
 rm -rf "$PKG"
-mkdir -p "$PKG/apps" "$PKG/bin" "$PKG/data/deskbar/menu/Applications" \
+mkdir -p "$PKG/apps/$APP_NAME" "$PKG/bin" "$PKG/data/deskbar/menu/Applications" \
 	"$PKG/documentation/packages/$APP_CMD"
-cp "$APP_NAME" "$PKG/apps/$APP_NAME"
-mimeset -f "$PKG/apps/$APP_NAME"
-ln -s "../apps/$APP_NAME" "$PKG/bin/$APP_CMD"
-ln -s "../../../../apps/$APP_NAME" \
+cp "$APP_NAME" "$PKG/$APP_PATH"
+mimeset -f "$PKG/$APP_PATH"
+cp obj/yt-dlp "$PKG/apps/$APP_NAME/yt-dlp"
+ln -s "../$APP_PATH" "$PKG/bin/$APP_CMD"
+ln -s "../../../../$APP_PATH" \
 	"$PKG/data/deskbar/menu/Applications/${DESKBAR_NAME:-$APP_NAME}"
 cp README.md LICENSE "$PKG/documentation/packages/$APP_CMD/" 2>/dev/null || :
+echo "PowerTube $VERSION bundles yt-dlp $YTDLP_VERSION (Unlicense), https://github.com/yt-dlp/yt-dlp" \
+	> "$PKG/documentation/packages/$APP_CMD/yt-dlp.txt"
 
 # 3. .PackageInfo
 DESC=$(sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' -e '2,$s/^/\t/' "$DESCRIPTION_FILE")
@@ -55,6 +61,7 @@ copyrights		{
 }
 licenses		{
 	"$LICENSE_NAME"
+	"Unlicense"
 }
 urls			{
 	"$HOMEPAGE"
