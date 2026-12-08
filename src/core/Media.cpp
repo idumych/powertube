@@ -31,6 +31,9 @@ ParseFormat(const Json& json)
 	f.fps = json.Num("fps");
 	f.bitrate = f.vcodec.empty() ? json.Num("abr", json.Num("tbr")) : json.Num("tbr");
 	f.size = (long long)json.Num("filesize", json.Num("filesize_approx"));
+	std::string protocol = json.Str("protocol");
+	f.stream = protocol.find("m3u8") != std::string::npos
+		|| protocol.find("dash") != std::string::npos;
 	return f;
 }
 
@@ -227,6 +230,8 @@ MediaFormat::Label() const
 	}
 	add(ext);
 	add(SizeString(size));
+	if (stream)
+		add("(stream)");
 	return label;
 }
 

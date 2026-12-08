@@ -468,6 +468,10 @@ MainWindow::_Go(const BString& rawText)
 	fLookup->Start(InfoArgs(target, fSettings.Tool()));
 	fGo->SetLabel(B_TRANSLATE("Stop"));
 	fGo->SetMessage(new BMessage(kMsgStop));
+	// the old results go, so nothing stale gets downloaded meanwhile
+	while (BListItem* item = fResults->RemoveItem((int32)0))
+		delete item;
+	_UpdateButtons();
 	BString label;
 	label.SetToFormat(LooksLikeUrl(target) ? B_TRANSLATE("Looking up %s" B_UTF8_ELLIPSIS)
 		: B_TRANSLATE("Searching for “%s”" B_UTF8_ELLIPSIS), text.String());
@@ -544,15 +548,18 @@ MainWindow::_ShowResults(const std::vector<MediaInfo>& entries, const std::strin
 		delete item;
 	for (const MediaInfo& info : entries)
 		fResults->AddItem(new ResultItem(info, fThumbnails.get()));
-	fListTitle = listTitle;
+	// a search's "title" is just the words searched for
+	fListTitle = LooksLikeUrl(fLookupText.String()) ? listTitle : "";
 	BString label;
 	if (entries.size() == 1 && listTitle.empty())
 		label = B_TRANSLATE("1 video");
-	else if (!listTitle.empty() && fLookupText != listTitle.c_str())
+	else if (!LooksLikeUrl(fLookupText.String()))
+		label.SetToFormat(B_TRANSLATE("%d results"), (int)entries.size());
+	else if (!listTitle.empty())
 		label.SetToFormat(B_TRANSLATE("%d items in “%s”"), (int)entries.size(),
 			listTitle.c_str());
 	else
-		label.SetToFormat(B_TRANSLATE("%d results"), (int)entries.size());
+		label.SetToFormat(B_TRANSLATE("%d items"), (int)entries.size());
 	if (entries.empty())
 		label = B_TRANSLATE("Nothing found.");
 	fResultsLabel->SetText(label);

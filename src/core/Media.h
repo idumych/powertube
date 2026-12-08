@@ -20,6 +20,7 @@ struct MediaFormat {
 	double fps = 0;
 	double bitrate = 0;        // kbit/s (abr for audio, tbr otherwise)
 	long long size = 0;        // bytes, exact or approximate; 0 = unknown
+	bool stream = false;       // HLS or DASH pieces rather than one file
 
 	bool HasVideo() const { return !vcodec.empty(); }
 	bool HasAudio() const { return !acodec.empty(); }

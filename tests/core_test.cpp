@@ -166,6 +166,8 @@ TestFormatting()
 	f.ext = "webm";
 	f.size = 4900000;
 	CHECK_EQ(f.Label(), std::string("1080p60  VP9  no sound  webm  4.9 MB"));
+	f.stream = true;
+	CHECK(f.Label().find("(stream)") != std::string::npos);
 }
 
 

@@ -200,7 +200,7 @@ DownloadStatusLine(const Download& d)
 			char when[64];
 			struct tm local;
 			localtime_r(&d.startAt, &local);
-			strftime(when, sizeof(when), "%c", &local);
+			strftime(when, sizeof(when), "%a %e %b, %H:%M", &local);
 			add(std::string(B_TRANSLATE("Starts")) + " " + when);
 			break;
 		}

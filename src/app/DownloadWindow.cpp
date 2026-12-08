@@ -283,6 +283,8 @@ DownloadWindow::_SetType(DownloadType type)
 	show(fCommandGroup, type == kTypeCommand);
 	show(fContainer, video);
 	show(fAudioFormat, type == kTypeAudio);
+	show(fSubtitles, video);
+	show(fSubtitleLanguages, video);
 	fSubtitles->SetEnabled(video);
 	fSubtitleLanguages->SetEnabled(video && fSubtitles->Value() == B_CONTROL_ON);
 	bool single = fEntries.size() == 1;
