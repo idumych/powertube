@@ -6,18 +6,30 @@ Renku OS and Haiku. It is modelled on [YTDLnis](https://github.com/deniscerri/yt
 the yt-dlp downloader for Android, but written from scratch against the Haiku API.
 It shares no code with YTDLnis.
 
-![Search results](screenshots/results.png)
+![Search results](docs/screenshots/renku-results.png)
 
 | Download options | Queue |
 |---|---|
-| ![The download window](screenshots/download.png) | ![Two downloads in the queue](screenshots/queue.png) |
+| ![The download window](docs/screenshots/renku-download.png) | ![Two downloads in the queue](docs/screenshots/renku-queue.png) |
 
 | History | Settings |
 |---|---|
-| ![The history](screenshots/history.png) | ![The Downloads settings](screenshots/settings.png) |
+| ![The history](docs/screenshots/renku-history.png) | ![The Downloads settings](docs/screenshots/renku-settings.png) |
 
 Screenshots: PowerTube on Power Renku 8 (Renku OS x86_64). The videos shown are
 the Blender Studio's open movies (CC BY).
+
+## Screenshots
+
+- Renku OS: the search results, the download window, the queue, the history and
+  settings, above.
+- VitruvianOS (a BeOS-like OS based on Linux):
+
+  ![PowerTube on VitruvianOS](docs/screenshots/vos-results.png)
+
+- Linux (Cosmoe, X11):
+
+  ![PowerTube on Linux](docs/screenshots/linux-results.png)
 
 ## What it does
 
@@ -54,18 +66,28 @@ the Blender Studio's open movies (CC BY).
 
 ## Installing
 
-    pkgman install ./powertube-0.1.0-1-x86_64.hpkg
+| Platform | Package | Install |
+|---|---|---|
+| Haiku R1/beta6, Renku OS x86_64 | `powertube-0.1.0-1-x86_64.hpkg` | `pkgman install ./powertube-0.1.0-1-x86_64.hpkg` |
+| Renku OS arm64 | `powertube-0.1.0-1-arm64.hpkg` | `pkgman install ./powertube-0.1.0-1-arm64.hpkg` |
+| VitruvianOS 0.6 | `powertube_0.1.0-1_amd64.deb`, `_arm64.deb` | `sudo apt install ./powertube_0.1.0-1_amd64.deb` |
+| Linux (glibc 2.39+) | `PowerTube-0.1.0-x86_64.AppImage`, `-aarch64` | `chmod +x PowerTube-0.1.0-x86_64.AppImage`, then run it |
 
 PowerTube brings its own yt-dlp: the newest release at the time of the build, from
-[yt-dlp's releases](https://github.com/yt-dlp/yt-dlp/releases), in
-`/boot/system/apps/PowerTube/yt-dlp`. At launch it also asks an installed yt-dlp
-(HaikuPorts' `yt_dlp`, or one on the PATH) for its version, and uses that one
-instead if it is newer. Settings → yt-dlp shows which one runs.
+[yt-dlp's releases](https://github.com/yt-dlp/yt-dlp/releases). At launch it also asks
+an installed yt-dlp (HaikuPorts' `yt_dlp`, or one on the PATH) for its version, and
+uses that one instead if it is newer. Settings → yt-dlp shows which one runs.
 
-pkgman also installs Python 3, QuickJS and ffmpeg from HaikuPorts (`python3.14`,
-`quickjs_ng`, `ffmpeg6_tools`). Together they need about 200 MB of disk. PowerTube
-appears in the Deskbar's Applications menu, and the command is
-`powertube [LINK | SEARCH WORDS]`.
+What it needs from the system:
+- **Haiku, Renku:** pkgman installs Python 3, QuickJS and ffmpeg (`python3.14`,
+  `quickjs_ng`, `ffmpeg6_tools`), about 200 MB in all. Renku arm64 has no QuickJS
+  package, so PowerTube brings its own there.
+- **VitruvianOS:** apt installs `python3`, `ffmpeg`, `curl` and Node.js.
+- **The AppImage:** the system must have Python 3, ffmpeg and curl, and a JavaScript
+  engine (Node.js, Deno, Bun or QuickJS) for YouTube.
+
+PowerTube appears in the Deskbar's Applications menu (on Linux, wherever the AppImage
+is). The command is `powertube [LINK | SEARCH WORDS]`.
 
 On a system with the PowerSnitch firewall (Power Renku), PowerSnitch asks once
 whether `python3.14` (yt-dlp) and `curl` (the pictures) may connect.
@@ -84,15 +106,14 @@ against real yt-dlp output in `tests/fixtures`. `src/app` holds the Haiku window
 
 ## Status
 
-| Part | State |
+| Platform | Tried |
 |---|---|
-| Look up links, searches, playlists and channels (711 videos) | works (Haiku R1/beta6 and Renku OS x86_64, QEMU) |
-| Video, audio, formats, rename, tags, cover | works |
-| Command downloads, command templates window | works |
-| Queue: progress, cancel, retry (resumes), schedule, start now | works |
-| History, Tracker, Trash, log, terminal, settings, About | works |
-| Renku OS x86_64 (Power Renku 8, hrev60107) | installed with its dependencies; searches, video and MP3 downloads, queue, history and settings tried |
-| Renku arm64, Linux (Cosmoe), V\OS | not built yet |
+| Renku OS x86_64 (Power Renku 8, hrev60107) | installed with its dependencies; searches, video and MP3 downloads, queue, history, settings; the newer-yt-dlp choice |
+| Haiku R1/beta6 x86_64 (QEMU) | everything in the list above, during development |
+| VitruvianOS 0.6.2 amd64 (QEMU) | installed with apt; search with pictures; the About window |
+| Linux x86_64 (Xvfb) | search with pictures, a 1608p video download |
+| Renku OS arm64 | see the release notes |
+| VitruvianOS arm64, Linux aarch64 | built in CI; the AppImage started on CI's arm64 machine |
 
 ## Notes
 
