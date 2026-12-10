@@ -38,6 +38,8 @@ public:
 private:
 	void _SetType(DownloadType type);
 	void _FillQualityMenu();
+	DownloadOptions _CurrentOptions();   // what the controls say, without checks
+	void _UpdateSize();
 	void _FillFromOptions(const DownloadOptions& options);
 	bool _Collect(DownloadOptions& options, time_t& startAt);
 	void _LookupFormats();
@@ -57,6 +59,7 @@ private:
 	BRadioButton* fAudioRadio;
 	BRadioButton* fCommandRadio;
 	BStringView* fSummary;
+	BStringView* fSize;
 	BTextControl* fTitle;
 	BTextControl* fAuthor;
 	BMenuField* fQuality;

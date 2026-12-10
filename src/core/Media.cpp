@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: MIT
 #include "Media.h"
 
+#include "Options.h"
+
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
@@ -196,6 +198,222 @@ AudioFormats(const std::vector<MediaFormat>& formats)
 	std::stable_sort(result.begin(), result.end(),
 		[](const MediaFormat& a, const MediaFormat& b) { return a.bitrate > b.bitrate; });
 	return result;
+}
+
+
+static int
+VideoCodecRank(const std::string& codec)
+{
+	std::string name = CodecName(codec);
+	if (name == "AV1") return 4;
+	if (name == "VP9") return 3;
+	if (name == "HEVC") return 2;
+	if (name == "AVC") return 1;
+	return 0;
+}
+
+
+static int
+AudioCodecRank(const std::string& codec)
+{
+	std::string name = CodecName(codec);
+	if (name == "FLAC") return 5;
+	if (name == "Opus") return 4;
+	if (name == "Vorbis") return 3;
+	if (name == "AAC") return 2;
+	if (name == "MP3") return 1;
+	return 0;
+}
+
+
+static bool
+IsDrc(const MediaFormat& f)
+{
+	return f.id.find("-drc") != std::string::npos;
+}
+
+
+long long
+FormatSize(const MediaFormat& f, double duration, bool* exact)
+{
+	if (f.size > 0) {
+		if (exact != nullptr)
+			*exact = true;
+		return f.size;
+	}
+	if (exact != nullptr)
+		*exact = false;
+	// kbit/s for the whole length
+	return f.bitrate > 0 && duration > 0 ? (long long)(f.bitrate * 125 * duration) : 0;
+}
+
+
+// true if a is better than b, as yt-dlp's default format sort would have it
+static bool
+BetterVideo(const MediaFormat& a, const MediaFormat& b, double duration)
+{
+	if (a.height != b.height)
+		return a.height > b.height;
+	if ((int)(a.fps + 0.5) != (int)(b.fps + 0.5))
+		return a.fps > b.fps;
+	if (VideoCodecRank(a.vcodec) != VideoCodecRank(b.vcodec))
+		return VideoCodecRank(a.vcodec) > VideoCodecRank(b.vcodec);
+	long long sa = FormatSize(a, duration), sb = FormatSize(b, duration);
+	if (sa != sb)
+		return sa > sb;
+	return !a.stream && b.stream;
+}
+
+
+static bool
+BetterAudio(const MediaFormat& a, const MediaFormat& b, double duration)
+{
+	if (IsDrc(a) != IsDrc(b))
+		return !IsDrc(a);
+	if (AudioCodecRank(a.acodec) != AudioCodecRank(b.acodec))
+		return AudioCodecRank(a.acodec) > AudioCodecRank(b.acodec);
+	if (a.bitrate != b.bitrate)
+		return a.bitrate > b.bitrate;
+	return !a.stream && b.stream;
+}
+
+
+// The best (or worst) of the formats that pass the filter
+template<typename Filter, typename Better>
+static const MediaFormat*
+Pick(const std::vector<MediaFormat>& formats, Filter filter, Better better, bool worst)
+{
+	const MediaFormat* chosen = nullptr;
+	for (const MediaFormat& f : formats) {
+		if (!filter(f))
+			continue;
+		if (chosen == nullptr || (worst ? better(*chosen, f) : better(f, *chosen)))
+			chosen = &f;
+	}
+	return chosen;
+}
+
+
+// What an audio format conversion leaves, in kbit/s; 0 = the size stays as it is
+static double
+ConvertedBitrate(const std::string& audioFormat, const MediaFormat& source)
+{
+	if (audioFormat.empty())
+		return 0;
+	std::string sourceName = CodecName(source.acodec);
+	if ((audioFormat == "opus" && sourceName == "Opus")
+		|| (audioFormat == "m4a" && sourceName == "AAC"))
+		return 0;   // repackaged, not converted
+	if (audioFormat == "mp3")
+		return 245;   // LAME VBR at --audio-quality 0
+	if (audioFormat == "m4a")
+		return 256;
+	if (audioFormat == "opus")
+		return 160;
+	if (audioFormat == "flac")
+		return 900;
+	if (audioFormat == "wav")
+		return 1536;   // 48 kHz, 16 bit, stereo
+	return 0;
+}
+
+
+FormatChoice
+ChooseFormats(const std::vector<MediaFormat>& formats, const DownloadOptions& o,
+	double duration)
+{
+	FormatChoice choice;
+	auto betterVideo = [duration](const MediaFormat& a, const MediaFormat& b) {
+		return BetterVideo(a, b, duration);
+	};
+	auto betterAudio = [duration](const MediaFormat& a, const MediaFormat& b) {
+		return BetterAudio(a, b, duration);
+	};
+	auto audioOnly = [](const MediaFormat& f) { return f.HasAudio() && !f.HasVideo(); };
+	auto anyVideo = [](const MediaFormat& f) { return f.HasVideo(); };
+
+	if (o.type == kTypeCommand)
+		return choice;
+	if (!o.formatId.empty()) {
+		for (const MediaFormat& f : formats)
+			if (f.id == o.formatId)
+				(f.HasVideo() ? choice.video : choice.audio) = &f;
+		// a picture-only format gets the best sound ("ID+ba")
+		if (choice.video != nullptr && !choice.video->HasAudio())
+			choice.audio = Pick(formats, audioOnly, betterAudio, false);
+	} else if (o.type == kTypeAudio) {
+		choice.audio = Pick(formats, audioOnly, betterAudio, o.worst);
+		if (choice.audio == nullptr)   // "ba/b": a format with sound, if none has only sound
+			choice.video = Pick(formats, [](const MediaFormat& f) { return f.HasAudio(); },
+				betterVideo, o.worst);
+	} else {
+		int cap = o.worst ? 0 : o.maxHeight;
+		auto fits = [cap](const MediaFormat& f) {
+			return f.HasVideo() && (cap == 0 || (f.height > 0 && f.height <= cap));
+		};
+		choice.video = Pick(formats, fits, betterVideo, o.worst);
+		if (choice.video == nullptr)
+			choice.video = Pick(formats, anyVideo, betterVideo, o.worst);
+		if (choice.video != nullptr && !choice.video->HasAudio())
+			choice.audio = Pick(formats, audioOnly, betterAudio, o.worst);
+	}
+	if (choice.video == nullptr && choice.audio == nullptr)
+		return choice;
+
+	bool exact = true, part;
+	long long total = 0;
+	if (choice.video != nullptr) {
+		long long s = FormatSize(*choice.video, duration, &part);
+		exact &= part;
+		total += s;
+		if (s == 0)
+			return choice;   // can't tell
+	}
+	if (choice.audio != nullptr) {
+		long long s = FormatSize(*choice.audio, duration, &part);
+		exact &= part;
+		if (o.type == kTypeAudio) {
+			double kbps = ConvertedBitrate(o.audioFormat, *choice.audio);
+			if (kbps > 0 && duration > 0) {
+				s = (long long)(kbps * 125 * duration);
+				exact = false;
+			}
+		}
+		total += s;
+		if (s == 0)
+			return choice;
+	}
+	// only a part of it
+	double from = o.cutStart.empty() ? 0 : ParseTime(o.cutStart);
+	double to = o.cutEnd.empty() ? duration : ParseTime(o.cutEnd);
+	if (duration > 0 && from >= 0 && to > from && (from > 0 || to < duration)) {
+		total = (long long)(total * (std::min(to, duration) - from) / duration);
+		exact = false;
+	}
+	choice.size = total;
+	choice.exact = exact;
+	return choice;
+}
+
+
+std::string
+FormatChoice::Label() const
+{
+	std::string label;
+	if (video != nullptr) {
+		label = video->height > 0 ? std::to_string(video->height) + "p" : video->note;
+		if (video->fps > 30)
+			label += std::to_string((int)(video->fps + 0.5));
+		label += " " + CodecName(video->vcodec);
+	}
+	if (audio != nullptr) {
+		if (!label.empty())
+			label += " + ";
+		label += CodecName(audio->acodec);
+		if (video == nullptr && audio->bitrate > 0)
+			label += " " + std::to_string((int)(audio->bitrate + 0.5)) + " kbit/s";
+	}
+	return label;
 }
 
 

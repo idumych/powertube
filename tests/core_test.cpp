@@ -122,6 +122,84 @@ TestVideoInfo()
 
 
 static void
+TestChooseFormats()
+{
+	Json json;
+	CHECK(Json::Parse(ReadFile("tests/fixtures/video.json"), json));
+	std::vector<MediaInfo> entries;
+	std::string listTitle;
+	CHECK(ParseMediaJson(json, entries, listTitle));
+	const MediaInfo& v = entries[0];
+
+	// best: the highest video, AV1 before VP9 before AVC, and the best sound, Opus
+	// before AAC, never a -drc track
+	DownloadOptions best;
+	FormatChoice c = ChooseFormats(v.formats, best, v.duration);
+	CHECK(c.video != nullptr && c.audio != nullptr);
+	int top = 0;
+	for (const MediaFormat& f : v.formats)
+		if (f.HasVideo())
+			top = std::max(top, f.height);
+	CHECK_EQ(c.video->height, top);
+	CHECK_EQ(c.audio->id, std::string("251"));
+	CHECK(c.size > c.audio->size);
+	CHECK(c.Label().find(" + Opus") != std::string::npos);
+
+	DownloadOptions capped;
+	capped.maxHeight = 144;
+	c = ChooseFormats(v.formats, capped, v.duration);
+	CHECK_EQ(c.video->height, 144);
+	CHECK_EQ(CodecName(c.video->vcodec), std::string("VP9"));   // 278: no AV1 at 144p here
+
+	DownloadOptions smallest;
+	smallest.worst = true;
+	FormatChoice w = ChooseFormats(v.formats, smallest, v.duration);
+	CHECK(w.size > 0 && w.size < ChooseFormats(v.formats, best, v.duration).size);
+
+	// an exact picture-only format gets the best sound added, sizes as given
+	DownloadOptions picked;
+	picked.formatId = "242";
+	c = ChooseFormats(v.formats, picked, v.duration);
+	CHECK_EQ(c.video->id, std::string("242"));
+	CHECK_EQ(c.audio->id, std::string("251"));
+	CHECK_EQ(c.size, 293080LL + 252182LL);
+	CHECK(c.exact);
+
+	// audio: as it comes is the source's size; MP3 is estimated from its bitrate
+	DownloadOptions audio;
+	audio.type = kTypeAudio;
+	c = ChooseFormats(v.formats, audio, v.duration);
+	CHECK(c.video == nullptr);
+	CHECK_EQ(c.size, 252182LL);
+	audio.audioFormat = "mp3";
+	c = ChooseFormats(v.formats, audio, v.duration);
+	CHECK_EQ(c.size, (long long)(245 * 125 * v.duration));
+	CHECK(!c.exact);
+
+	// half of it, half the size
+	DownloadOptions part = picked;
+	part.cutStart = "0:00";
+	part.cutEnd = DurationString(v.duration / 2);
+	c = ChooseFormats(v.formats, part, v.duration);
+	CHECK(c.size > 0 && c.size < 293080LL + 252182LL);
+
+	// a stream with no size is estimated from its bitrate
+	MediaFormat stream;
+	stream.vcodec = "vp9";
+	stream.bitrate = 800;
+	stream.stream = true;
+	bool exact = true;
+	CHECK_EQ(FormatSize(stream, 10, &exact), 1000000LL);
+	CHECK(!exact);
+	stream.bitrate = 0;
+	CHECK_EQ(FormatSize(stream, 10), 0LL);
+
+	// nothing to choose from
+	CHECK(ChooseFormats({}, best, 10).size == 0);
+}
+
+
+static void
 TestSearch()
 {
 	Json json;
@@ -585,6 +663,7 @@ main()
 	TestJson();
 	TestVideoInfo();
 	TestSearch();
+	TestChooseFormats();
 	TestFormatting();
 	TestTargets();
 	TestArgs();

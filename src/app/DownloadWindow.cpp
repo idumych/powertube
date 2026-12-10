@@ -109,6 +109,11 @@ DownloadWindow::DownloadWindow(BMessenger target, const std::vector<MediaInfo>& 
 	fCut = new BCheckBox("cut", B_TRANSLATE("Only the part from"), new BMessage(kMsgToggle));
 	fCutStart = new BTextControl("cutStart", NULL, "0:00", NULL);
 	fCutEnd = new BTextControl("cutEnd", B_TRANSLATE("to"), "", NULL);
+	fCutStart->SetModificationMessage(new BMessage(kMsgToggle));
+	fCutEnd->SetModificationMessage(new BMessage(kMsgToggle));
+	fSize = new BStringView("size", "");
+	fSize->SetExplicitMinSize(BSize(10, B_SIZE_UNSET));
+	fSize->SetExplicitPreferredSize(BSize(10, B_SIZE_UNSET));
 	fCutEnd->SetToolTip(B_TRANSLATE("Minutes:seconds or hours:minutes:seconds; "
 		"empty means to the end"));
 	if (entries.size() == 1 && entries[0].duration > 0)
@@ -160,6 +165,7 @@ DownloadWindow::DownloadWindow(BMessenger target, const std::vector<MediaInfo>& 
 			.AddMenuField(fContainer, 0, 3)
 			.AddMenuField(fAudioFormat, 0, 4)
 		.End()
+		.Add(fSize)
 		.AddGroup(B_HORIZONTAL, B_USE_SMALL_SPACING)
 			.Add(fSubtitles)
 			.Add(fSubtitleLanguages)
@@ -303,13 +309,48 @@ DownloadWindow::_FillQualityMenu()
 		fQualityMenu->AddItem(item);
 		return item;
 	};
-	add(B_TRANSLATE("Best"), 0, false, "")->SetMarked(true);
-	add(B_TRANSLATE("Smallest"), 0, true, "");
+	// with a single video's formats known, each choice says what it would fetch, and
+	// heights that would fetch the same as a higher one are left out, as YTDLnis does
+	const bool known = fEntries.size() == 1 && !fEntries[0].formats.empty();
+	auto sized = [this, known](const char* name, int height, bool worst) {
+		BString label(name);
+		if (!known)
+			return label;
+		DownloadOptions o = fSettings.Defaults(fType);
+		o.type = fType;
+		o.maxHeight = height;
+		o.worst = worst;
+		o.formatId = "";
+		FormatChoice c = ChooseFormats(fEntries[0].formats, o, fEntries[0].duration);
+		if (c.size > 0) {
+			label << "  (" << (c.exact ? "" : B_TRANSLATE("about ")) << SizeString(c.size).c_str()
+				<< ")";
+		}
+		return label;
+	};
+	add(sized(B_TRANSLATE("Best"), 0, false), 0, false, "")->SetMarked(true);
+	add(sized(B_TRANSLATE("Smallest"), 0, true), 0, true, "");
 	if (fType == kTypeVideo) {
+		std::string previous;
+		if (known) {
+			DownloadOptions o;
+			FormatChoice best = ChooseFormats(fEntries[0].formats, o, fEntries[0].duration);
+			if (best.video != nullptr)
+				previous = best.video->id;
+		}
 		for (int height : kHeights) {
-			BString label;
-			label.SetToFormat(B_TRANSLATE("Up to %dp"), height);
-			BMenuItem* item = add(label, height, false, "");
+			if (known) {
+				DownloadOptions o;
+				o.maxHeight = height;
+				FormatChoice c = ChooseFormats(fEntries[0].formats, o, fEntries[0].duration);
+				std::string id = c.video != nullptr ? c.video->id : "";
+				if (id == previous || c.video == nullptr || c.video->height > height)
+					continue;
+				previous = id;
+			}
+			BString name;
+			name.SetToFormat(B_TRANSLATE("Up to %dp"), height);
+			BMenuItem* item = add(sized(name, height, false), height, false, "");
 			if (height == defaults.maxHeight)
 				item->SetMarked(true);
 		}
@@ -329,6 +370,72 @@ DownloadWindow::_FillQualityMenu()
 	}
 	if (defaults.worst)
 		fQualityMenu->ItemAt(1)->SetMarked(true);
+	_UpdateSize();
+}
+
+
+DownloadOptions
+DownloadWindow::_CurrentOptions()
+{
+	DownloadOptions o = fSettings.Defaults(fType);
+	o.type = fType;
+	BMenuItem* quality = fQualityMenu->FindMarked();
+	if (quality != NULL && quality->Message() != NULL) {
+		o.maxHeight = quality->Message()->GetInt32("height", 0);
+		o.worst = quality->Message()->GetBool("worst", false);
+		o.formatId = quality->Message()->GetString("format", "");
+	}
+	o.audioFormat = ChoiceValue(fAudioFormat).String();
+	o.cutStart = o.cutEnd = "";
+	if (fCut->Value() == B_CONTROL_ON) {
+		o.cutStart = fCutStart->Text();
+		o.cutEnd = fCutEnd->Text();
+	}
+	return o;
+}
+
+
+// "Download size: about 45.2 MB (1080p VP9 + Opus)", as YTDLnis shows before it starts
+void
+DownloadWindow::_UpdateSize()
+{
+	if (fType == kTypeCommand) {
+		fSize->SetText("");
+		return;
+	}
+	DownloadOptions o = _CurrentOptions();
+	long long total = 0;
+	bool exact = true;
+	std::string what;
+	for (const MediaInfo& info : fEntries) {
+		if (info.formats.empty()) {
+			total = 0;
+			break;
+		}
+		FormatChoice c = ChooseFormats(info.formats, o, info.duration);
+		if (c.size == 0) {
+			total = 0;
+			break;
+		}
+		total += c.size;
+		exact &= c.exact;
+		if (fEntries.size() == 1)
+			what = c.Label();
+	}
+	BString text;
+	if (total > 0) {
+		text << B_TRANSLATE("Download size:") << " " << (exact ? "" : B_TRANSLATE("about "))
+			<< SizeString(total).c_str();
+		if (!what.empty())
+			text << "  (" << what.c_str() << ")";
+	} else if (fLookup)
+		text = B_TRANSLATE("Download size: looking up the formats" B_UTF8_ELLIPSIS);
+	else if (fEntries.size() > 1)
+		text = B_TRANSLATE("Download size: each video's shows in the queue once it starts");
+	else
+		text = B_TRANSLATE("Download size: not known");
+	fSize->SetText(text);
+	fSize->SetToolTip(text);
 }
 
 
@@ -500,8 +607,10 @@ DownloadWindow::MessageReceived(BMessage* message)
 			fCutEnd->SetEnabled(fCut->Value() == B_CONTROL_ON);
 			fStartTime->SetEnabled(fSchedule->Value() == B_CONTROL_ON);
 			fError->SetText("");
+			_UpdateSize();
 			break;
 		case kMsgQuality:
+			_UpdateSize();
 			break;
 		case kMsgTemplate: {
 			int32 index = message->GetInt32("index", -1);

@@ -56,6 +56,25 @@ bool ParseLookupOutput(const std::string& output, std::vector<MediaInfo>& entrie
 std::vector<MediaFormat> VideoFormats(const std::vector<MediaFormat>& formats);
 std::vector<MediaFormat> AudioFormats(const std::vector<MediaFormat>& formats);
 
+// What a download is expected to fetch: the formats yt-dlp's selection picks (with its
+// default preferences: resolution, frame rate, codec AV1 > VP9 > HEVC > AVC, then size;
+// audio Opus > AAC, never the "-drc" tracks unless there's nothing else), and their size.
+struct FormatChoice {
+	const MediaFormat* video = nullptr;   // nullptr for audio downloads
+	const MediaFormat* audio = nullptr;   // nullptr when the video format has sound
+	long long size = 0;                   // bytes; 0 = can't tell
+	bool exact = false;                   // all sizes given, nothing estimated
+	std::string Label() const;            // "1080p VP9 + Opus", "Opus 130 kbit/s"
+};
+
+struct DownloadOptions;
+// For a single video with known formats; options as the download window has them
+// (type, formatId, maxHeight, worst, audioFormat, cutStart/cutEnd).
+FormatChoice ChooseFormats(const std::vector<MediaFormat>& formats,
+	const DownloadOptions& options, double duration);
+// The size of one format: given, or its bitrate times the length; 0 = unknown
+long long FormatSize(const MediaFormat& format, double duration, bool* exact = nullptr);
+
 std::string DurationString(double seconds);   // "3:13", "1:02:03", "" for 0
 std::string SizeString(long long bytes);      // "4.9 MB", "813 kB", "" for 0
 std::string CodecName(const std::string& codec);   // "avc1.640028" -> "AVC", "opus" -> "Opus"
