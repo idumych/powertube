@@ -183,6 +183,20 @@ TestChooseFormats()
 	c = ChooseFormats(v.formats, part, v.duration);
 	CHECK(c.size > 0 && c.size < 293080LL + 252182LL);
 
+	// the list shows a picture-only format with the sound it gets, and both sizes
+	for (const MediaFormat& f : v.formats) {
+		if (f.id != "242")
+			continue;
+		std::string label = FormatMenuLabel(f, v.formats, v.duration);
+		CHECK(label.find("no sound") == std::string::npos);
+		CHECK(label.find("240p") == 0);
+		CHECK(label.find(SizeString(293080LL + 252182LL)) != std::string::npos);
+		CHECK(label.find(SizeString(293080LL)) == std::string::npos);
+	}
+	for (const MediaFormat& f : v.formats)
+		if (f.id == "251")
+			CHECK_EQ(FormatMenuLabel(f, v.formats, v.duration), f.Label());   // sound: as is
+
 	// a stream with no size is estimated from its bitrate
 	MediaFormat stream;
 	stream.vcodec = "vp9";

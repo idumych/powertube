@@ -72,6 +72,11 @@ struct DownloadOptions;
 // (type, formatId, maxHeight, worst, audioFormat, cutStart/cutEnd).
 FormatChoice ChooseFormats(const std::vector<MediaFormat>& formats,
 	const DownloadOptions& options, double duration);
+// A format as the download window's list shows it: a picture-only format as what the
+// download gives (the best sound is added), with the size of both: "858p  AV1  mp4
+// 122.8 MB" instead of "858p  AV1  no sound  mp4  112.8 MB"
+std::string FormatMenuLabel(const MediaFormat& format, const std::vector<MediaFormat>& formats,
+	double duration);
 // The size of one format: given, or its bitrate times the length; 0 = unknown
 long long FormatSize(const MediaFormat& format, double duration, bool* exact = nullptr);
 

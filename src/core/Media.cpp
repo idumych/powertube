@@ -397,6 +397,26 @@ ChooseFormats(const std::vector<MediaFormat>& formats, const DownloadOptions& o,
 
 
 std::string
+FormatMenuLabel(const MediaFormat& f, const std::vector<MediaFormat>& formats, double duration)
+{
+	if (!f.HasVideo() || f.HasAudio())
+		return f.Label();
+	MediaFormat shown = f;
+	shown.acodec = "+";   // not "no sound": the sound comes with the download
+	DownloadOptions o;
+	o.formatId = f.id;
+	FormatChoice choice = ChooseFormats(formats, o, duration);
+	shown.size = 0;
+	std::string label = shown.Label();
+	// MediaFormat::Label() leaves out the codec of a format with sound; drop the size it
+	// didn't print, and add the size of picture and sound together
+	if (choice.size > 0)
+		label += std::string("  ") + (choice.exact ? "" : "about ") + SizeString(choice.size);
+	return label;
+}
+
+
+std::string
 FormatChoice::Label() const
 {
 	std::string label;

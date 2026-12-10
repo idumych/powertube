@@ -360,7 +360,8 @@ DownloadWindow::_FillQualityMenu()
 		std::vector<MediaFormat> formats = fType == kTypeAudio
 			? AudioFormats(fEntries[0].formats) : VideoFormats(fEntries[0].formats);
 		for (const MediaFormat& f : formats)
-			add(f.Label().c_str(), 0, false, f.id.c_str());
+			add(FormatMenuLabel(f, fEntries[0].formats, fEntries[0].duration).c_str(), 0, false,
+				f.id.c_str());
 	} else if (fLookup) {
 		fQualityMenu->AddSeparatorItem();
 		BMenuItem* waiting = new BMenuItem(B_TRANSLATE("Looking up the formats"
