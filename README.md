@@ -68,10 +68,10 @@ the Blender Studio's open movies (CC BY).
 
 | Platform | Package | Install |
 |---|---|---|
-| Haiku R1/beta6, Renku OS x86_64 | `powertube-0.1.0-1-x86_64.hpkg` | `pkgman install ./powertube-0.1.0-1-x86_64.hpkg` |
-| Renku OS arm64 | `powertube-0.1.0-1-arm64.hpkg` | `pkgman install ./powertube-0.1.0-1-arm64.hpkg` |
-| VitruvianOS 0.6 | `powertube_0.1.0-1_amd64.deb`, `_arm64.deb` | `sudo apt install ./powertube_0.1.0-1_amd64.deb` |
-| Linux (glibc 2.39+) | `PowerTube-0.1.0-x86_64.AppImage`, `-aarch64` | `chmod +x PowerTube-0.1.0-x86_64.AppImage`, then run it |
+| Haiku R1/beta6, Renku OS x86_64 | `powertube-0.1.1-1-x86_64.hpkg` | `pkgman install ./powertube-0.1.1-1-x86_64.hpkg` |
+| Renku OS arm64 | `powertube-0.1.1-1-arm64.hpkg` | `pkgman install ./powertube-0.1.1-1-arm64.hpkg` |
+| VitruvianOS 0.6 | `powertube_0.1.1-1_amd64.deb`, `_arm64.deb` | `sudo apt install ./powertube_0.1.1-1_amd64.deb` |
+| Linux (glibc 2.39+) | `PowerTube-0.1.1-x86_64.AppImage`, `-aarch64` | `chmod +x PowerTube-0.1.1-x86_64.AppImage`, then run it |
 
 PowerTube brings its own yt-dlp: the newest release at the time of the build, from
 [yt-dlp's releases](https://github.com/yt-dlp/yt-dlp/releases). At launch it also asks
@@ -98,7 +98,7 @@ On Haiku R1/beta6 or Renku OS, with `haiku_devel`:
 
     make            # ./PowerTube
     make test       # the core's tests (any OS, no Haiku API)
-    make hpkg       # powertube-0.1.0-1-x86_64.hpkg, with yt-dlp fetched and checked
+    make hpkg       # powertube-0.1.1-1-x86_64.hpkg, with yt-dlp fetched and checked
 
 `src/core` is portable C++. It turns options into yt-dlp commands and reads
 yt-dlp's JSON, progress lines and errors. `tests/core_test.cpp` checks this core

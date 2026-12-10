@@ -135,7 +135,7 @@ main(int argc, char** argv)
 			return 0;
 		}
 		if (strcmp(argv[i], "--version") == 0) {
-			printf("PowerTube 0.1.0\n");
+			printf("PowerTube 0.1.1\n");
 			return 0;
 		}
 	}

@@ -8,11 +8,11 @@ resource app_flags B_SINGLE_LAUNCH;
 resource app_version {
 	major  = 0,
 	middle = 1,
-	minor  = 0,
+	minor  = 1,
 	variety = B_APPV_FINAL,
 	internal = 0,
 	short_info = "PowerTube",
-	long_info = "PowerTube 0.1.0 ©2026 the PowerTube contributors"
+	long_info = "PowerTube 0.1.1 ©2026 the PowerTube contributors"
 };
 
 // Tracker's internet shortcuts (bookmark files with a META:url attribute)

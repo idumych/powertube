@@ -1,3 +1,10 @@
+powertube (0.1.1-1) unstable; urgency=medium
+
+  * The download window shows the estimated download size, and each
+    quality and format its own, with the sound included.
+
+ -- idumych <19998719+idumych@users.noreply.github.com>  Wed, 09 Dec 2026 21:16:55 -0800
+
 powertube (0.1.0-1) unstable; urgency=medium
 
   * First release.
