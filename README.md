@@ -1,5 +1,7 @@
 # PowerTube
 
+![PowerTube: Paste a link, keep the video. Screenshots of the history, the download options, the download queue and the search results on Renku OS](docs/hero.png)
+
 PowerTube downloads videos and music from YouTube and the many other sites
 [yt-dlp](https://github.com/yt-dlp/yt-dlp) knows. It is a native Haiku app for
 Renku OS and Haiku. It is modelled on [YTDLnis](https://github.com/deniscerri/ytdlnis),
