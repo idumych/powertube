@@ -72,7 +72,7 @@ the Blender Studio's open movies (CC BY).
 |---|---|---|
 | Haiku R1/beta6, Renku OS x86_64 | `powertube-0.1.1-1-x86_64.hpkg` | `pkgman install ./powertube-0.1.1-1-x86_64.hpkg` |
 | Renku OS arm64 | `powertube-0.1.1-1-arm64.hpkg` | `pkgman install ./powertube-0.1.1-1-arm64.hpkg` |
-| VitruvianOS 0.6 | `powertube_0.1.1-1_amd64.deb`, `_arm64.deb` | `sudo apt install ./powertube_0.1.1-1_amd64.deb` |
+| VitruvianOS 0.6 | `powertube_0.1.1-2_amd64.deb`, `_arm64.deb` | `sudo apt install ./powertube_0.1.1-2_amd64.deb` |
 | Linux (glibc 2.39+) | `PowerTube-0.1.1-x86_64.AppImage`, `-aarch64` | `chmod +x PowerTube-0.1.1-x86_64.AppImage`, then run it |
 
 PowerTube brings its own yt-dlp: the newest release at the time of the build, from
